@@ -6,6 +6,8 @@ class Tugas {
   final String deskripsi;
   final DateTime tenggat;
   final bool selesai;
+  final String? namaMataKuliah;
+  final String? kodeMataKuliah;
 
   const Tugas({
     this.id,
@@ -14,6 +16,8 @@ class Tugas {
     required this.deskripsi,
     required this.tenggat,
     this.selesai = false,
+    this.namaMataKuliah,
+    this.kodeMataKuliah,
   });
 
   // Mengubah objek menjadi Map untuk SQLite.
