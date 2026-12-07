@@ -62,4 +62,23 @@ void main() {
     expect(sudahSelesaiLewat.isTerlambat(sekarang), false);
     expect(belumLewat.isTerlambat(sekarang), false);
   });
+
+  test('copyWith mempertahankan field lain saat hanya status yang diubah', () {
+    final awal = Tugas(
+      id: 7,
+      mataKuliahId: 2,
+      judulTugas: 'Quiz 1',
+      deskripsi: 'Materi minggu 3',
+      tenggat: DateTime(2026, 12, 10),
+      selesai: false,
+      namaMataKuliah: 'Jaringan Komputer',
+    );
+
+    final hasil = awal.copyWith(selesai: true);
+
+    expect(hasil.id, 7);
+    expect(hasil.judulTugas, 'Quiz 1');
+    expect(hasil.namaMataKuliah, 'Jaringan Komputer');
+    expect(hasil.selesai, true);
+  });
 }
