@@ -23,4 +23,22 @@ void main() {
     expect(map.containsKey('nama_mata_kuliah'), false);
     expect(map.containsKey('kode_mata_kuliah'), false);
   });
+
+  test('fromMap membaca data tugas beserta kolom opsional mata kuliah', () {
+    final tugas = Tugas.fromMap({
+      'id': 3,
+      'mata_kuliah_id': 5,
+      'judul_tugas': 'UTS Mobile',
+      'deskripsi': 'Kumpulkan via LMS',
+      'tenggat': '2026-12-15T10:00:00.000',
+      'status': 1,
+      'nama_mata_kuliah': 'Pemrograman Bergerak',
+      'kode_mata_kuliah': 'IF302',
+    });
+
+    expect(tugas.id, 3);
+    expect(tugas.selesai, true);
+    expect(tugas.namaMataKuliah, 'Pemrograman Bergerak');
+    expect(tugas.kodeMataKuliah, 'IF302');
+  });
 }
