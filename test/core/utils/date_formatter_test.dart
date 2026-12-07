@@ -22,4 +22,30 @@ void main() {
       'Terlambat',
     );
   });
+
+  test('formatLabelTenggat menampilkan Hari ini, Besok, atau tanggal', () {
+    final sekarang = DateTime(2026, 12, 7, 10, 0);
+
+    expect(
+      DateFormatter.formatLabelTenggat(
+        DateTime(2026, 12, 7, 23, 59),
+        sekarang: sekarang,
+      ),
+      'Hari ini',
+    );
+    expect(
+      DateFormatter.formatLabelTenggat(
+        DateTime(2026, 12, 8, 9, 0),
+        sekarang: sekarang,
+      ),
+      'Besok',
+    );
+    expect(
+      DateFormatter.formatLabelTenggat(
+        DateTime(2026, 12, 12, 9, 0),
+        sekarang: sekarang,
+      ),
+      '12 Dec 2026',
+    );
+  });
 }
