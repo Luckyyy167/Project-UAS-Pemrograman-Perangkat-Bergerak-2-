@@ -1,0 +1,42 @@
+
+class Tugas {
+  final int? id;
+  final int mataKuliahId;
+  final String judulTugas;
+  final String deskripsi;
+  final DateTime tenggat;
+  final bool selesai;
+
+  const Tugas({
+    this.id,
+    required this.mataKuliahId,
+    required this.judulTugas,
+    required this.deskripsi,
+    required this.tenggat,
+    this.selesai = false,
+  });
+
+  // Mengubah objek menjadi Map untuk SQLite.
+  Map<String, dynamic> toMap() {
+    return {
+      'id': id,
+      'mata_kuliah_id': mataKuliahId,
+      'judul_tugas': judulTugas,
+      'deskripsi': deskripsi,
+      'tenggat': tenggat.toIso8601String(),
+      'status': selesai ? 1 : 0,
+    };
+  }
+
+  // Mengubah data SQLite menjadi objek.
+  factory Tugas.fromMap(Map<String, dynamic> map) {
+    return Tugas(
+      id: map['id'] as int?,
+      mataKuliahId: map['mata_kuliah_id'] as int,
+      judulTugas: map['judul_tugas'] as String,
+      deskripsi: map['deskripsi'] as String,
+      tenggat: DateTime.parse(map['tenggat'] as String),
+      selesai: (map['status'] as int) == 1,
+    );
+  }
+}
