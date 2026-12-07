@@ -41,6 +41,8 @@ class Tugas {
       deskripsi: map['deskripsi'] as String,
       tenggat: DateTime.parse(map['tenggat'] as String),
       selesai: (map['status'] as int) == 1,
+      namaMataKuliah: map['nama_mata_kuliah'] as String?,
+      kodeMataKuliah: map['kode_mata_kuliah'] as String?,
     );
   }
 }
