@@ -1,18 +1,23 @@
-# project_uas_kelompok_2
+Proyek Aplikasi Flutter Offline
 
-A new Flutter project.
+1. Informasi Proyek
 
-## Getting Started
+Nama Aplikasi: Pengelola Tugas Kuliah
+Politeknik Negeri Banyuwangi
+Kelas: TRPL 2E
+Platform: Android/IOS
+Penyimpanan: SQLite [sqflite / Drift]
+State Management [Provider / Riverpod]
 
-This project is a starting point for a Flutter application.
+Deskripsi Singkat
+Aplikasi ini ditujukan untuk mahasiswa yang ingin mengelola mata kuliah dan memantau tenggat tugas. Aplikasi membantu pengguna mencatat tugas, 
+menentukan tenggat dan status pengerjaan, serta melihat tugas berdasarkan mata kuliah atau status. Aplikasi juga menandai tugas yang telah melewati tenggat tetapi belum selesai.
 
-A few resources to get you started if this is your first Flutter project:
+2. Anggota Kelompok & Pembagian Jobdesk
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
-# Project-UAS-Pemrograman-Perangkat-Bergerak-2-
+- [ Lucky Dwi Darmawan | 362558302010 ] 
+Jobdesk: 
+- Koordinator Kelompok 
+- Merancang Skema Database
+- Menentukan Primary Repository, Foreign Key, Mengimplementasikan CRUD
+- Menjaga Integritas Relasi
