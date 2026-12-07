@@ -41,4 +41,25 @@ void main() {
     expect(tugas.namaMataKuliah, 'Pemrograman Bergerak');
     expect(tugas.kodeMataKuliah, 'IF302');
   });
+
+  test('isTerlambat hanya bernilai true jika belum selesai dan lewat tenggat', () {
+    final sekarang = DateTime(2026, 12, 7, 12, 0);
+
+    final belumSelesaiLewat = Tugas(
+      mataKuliahId: 1,
+      judulTugas: 'Makalah',
+      deskripsi: 'Bab 1-3',
+      tenggat: DateTime(2026, 12, 7, 11, 59),
+      selesai: false,
+    );
+
+    final sudahSelesaiLewat = belumSelesaiLewat.copyWith(selesai: true);
+    final belumLewat = belumSelesaiLewat.copyWith(
+      tenggat: DateTime(2026, 12, 8, 12, 0),
+    );
+
+    expect(belumSelesaiLewat.isTerlambat(sekarang), true);
+    expect(sudahSelesaiLewat.isTerlambat(sekarang), false);
+    expect(belumLewat.isTerlambat(sekarang), false);
+  });
 }
