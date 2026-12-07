@@ -55,4 +55,26 @@ class Tugas {
   }
 
   bool get isOverdue => isTerlambat();
+
+  Tugas copyWith({
+    int? id,
+    int? mataKuliahId,
+    String? judulTugas,
+    String? deskripsi,
+    DateTime? tenggat,
+    bool? selesai,
+    String? namaMataKuliah,
+    String? kodeMataKuliah,
+  }) {
+    return Tugas(
+      id: id ?? this.id,
+      mataKuliahId: mataKuliahId ?? this.mataKuliahId,
+      judulTugas: judulTugas ?? this.judulTugas,
+      deskripsi: deskripsi ?? this.deskripsi,
+      tenggat: tenggat ?? this.tenggat,
+      selesai: selesai ?? this.selesai,
+      namaMataKuliah: namaMataKuliah ?? this.namaMataKuliah,
+      kodeMataKuliah: kodeMataKuliah ?? this.kodeMataKuliah,
+    );
+  }
 }
