@@ -45,4 +45,14 @@ class Tugas {
       kodeMataKuliah: map['kode_mata_kuliah'] as String?,
     );
   }
+
+  // Tugas dianggap terlambat jika belum selesai dan sudah melewati tenggat.
+  bool isTerlambat([DateTime? sekarang]) {
+    if (selesai) {
+      return false;
+    }
+    return tenggat.isBefore(sekarang ?? DateTime.now());
+  }
+
+  bool get isOverdue => isTerlambat();
 }
