@@ -23,10 +23,7 @@ class AppDatabase {
   Future<Database> _initDatabase() async {
     final databasePath = await getDatabasesPath();
 
-    final path = join(
-      databasePath,
-      'pengelola_tugas.db',
-    );
+    final path = join(databasePath, 'pengelola_tugas.db');
 
     return await openDatabase(
       path,
@@ -35,6 +32,40 @@ class AppDatabase {
       // Mengaktifkan foreign key.
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
+      },
+
+      onOpen: (db) async {
+        final result = await db.rawQuery(
+          'SELECT COUNT(*) AS total FROM mata_kuliah',
+        );
+
+        final total = Sqflite.firstIntValue(result) ?? 0;
+
+        if (total == 0) {
+          await db.insert('mata_kuliah', {
+            'kode_mata_kuliah': 'TRPL201',
+            'nama_mata_kuliah': 'Pemrograman Mobile',
+            'nama_dosen': 'Dosen Pemrograman Mobile',
+          });
+
+          await db.insert('mata_kuliah', {
+            'kode_mata_kuliah': 'TRPL202',
+            'nama_mata_kuliah': 'Basis Data',
+            'nama_dosen': 'Dosen Basis Data',
+          });
+
+          await db.insert('mata_kuliah', {
+            'kode_mata_kuliah': 'TRPL203',
+            'nama_mata_kuliah': 'Metodologi Perangkat Lunak',
+            'nama_dosen': 'Dosen Metodologi Perangkat Lunak',
+          });
+
+          await db.insert('mata_kuliah', {
+            'kode_mata_kuliah': 'TRPL204',
+            'nama_mata_kuliah': 'Interoperabilitas',
+            'nama_dosen': 'Dosen Interoperabilitas',
+          });
+        }
       },
 
       // Membuat tabel pertama kali.
@@ -70,6 +101,30 @@ class AppDatabase {
           CREATE INDEX idx_tugas_mata_kuliah
           ON tugas (mata_kuliah_id)
         ''');
+        // Data awal mata kuliah.
+        await db.insert('mata_kuliah', {
+          'kode_mata_kuliah': 'TRPL201',
+          'nama_mata_kuliah': 'Pemrograman Mobile',
+          'nama_dosen': 'Dosen Pemrograman Mobile',
+        });
+
+        await db.insert('mata_kuliah', {
+          'kode_mata_kuliah': 'TRPL202',
+          'nama_mata_kuliah': 'Basis Data',
+          'nama_dosen': 'Dosen Basis Data',
+        });
+
+        await db.insert('mata_kuliah', {
+          'kode_mata_kuliah': 'TRPL203',
+          'nama_mata_kuliah': 'Metodologi Perangkat Lunak',
+          'nama_dosen': 'Dosen Metodologi Perangkat Lunak',
+        });
+
+        await db.insert('mata_kuliah', {
+          'kode_mata_kuliah': 'TRPL204',
+          'nama_mata_kuliah': 'Interoperabilitas',
+          'nama_dosen': 'Dosen Interoperabilitas',
+        });
       },
     );
   }

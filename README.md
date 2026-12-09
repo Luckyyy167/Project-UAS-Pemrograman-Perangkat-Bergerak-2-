@@ -22,9 +22,14 @@ menentukan tenggat dan status pengerjaan, serta melihat tugas berdasarkan mata k
 - Menentukan Primary Repository, Foreign Key, Mengimplementasikan CRUD
 - Menjaga Integritas Relasi
 
+<<<<<<< Updated upstream
 - [ Candia Purwa | 362558302001 ]
   Jobdesk:
 - Mengembangkan model, repository (`JOIN`, filter, pencarian, ringkasan), dan `TugasViewModel`
 - Mengimplementasikan aturan tugas terlambat (_overdue_) dan `DateFormatter`
 - Membangun antarmuka dashboard Tugas (_Liquid Glass UI_)
 - Menulis unit test logika, repository (`sqflite_common_ffi`), dan ViewModel
+=======
+- [ Stephanus Kurnia Lesmana | 362558302075 ] 
+- Merancang UI/UX
+>>>>>>> Stashed changes

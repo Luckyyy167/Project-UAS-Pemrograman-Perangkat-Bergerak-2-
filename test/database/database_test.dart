@@ -1,4 +1,3 @@
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:project_uas_kelompok_2/core/database/app_database.dart';
@@ -15,68 +14,72 @@ void main() {
     databaseFactory = databaseFactoryFfi;
 
     final path = await databaseFactory.getDatabasesPath();
-    await databaseFactory.deleteDatabase(
-      '$path/pengelola_tugas.db',
-    );
+    await databaseFactory.deleteDatabase('$path/pengelola_tugas.db');
   });
 
-  test('Database dapat menyimpan, membaca, mengubah, dan menghapus data', () async {
-    final mataKuliahRepo = MataKuliahRepository();
-    final tugasRepo = TugasRepository();
+  test(
+    'Database dapat menyimpan, membaca, mengubah, dan menghapus data',
+    () async {
+      final mataKuliahRepo = MataKuliahRepository();
+      final tugasRepo = TugasRepository();
 
-    // 1. Tambah mata kuliah
-    final mataKuliahId = await mataKuliahRepo.tambahMataKuliah(
-      const MataKuliah(
-        kodeMataKuliah: 'IF101',
-        namaMataKuliah: 'Basis Data',
-        namaDosen: 'Bapak Andi',
-      ),
-    );
+      // Simpan jumlah mata kuliah default.
+      final mataKuliahAwal = await mataKuliahRepo.getAllMataKuliah();
 
-    expect(mataKuliahId, greaterThan(0));
+      // 1. Tambah mata kuliah.
+      final mataKuliahId = await mataKuliahRepo.tambahMataKuliah(
+        const MataKuliah(
+          kodeMataKuliah: 'IF101',
+          namaMataKuliah: 'Basis Data',
+          namaDosen: 'Bapak Andi',
+        ),
+      );
 
-    // 2. Tambah tugas
-    final tugasId = await tugasRepo.tambahTugas(
-      Tugas(
-        mataKuliahId: mataKuliahId,
-        judulTugas: 'Tugas Praktikum SQLite',
-        deskripsi: 'Menguji CRUD database',
-        tenggat: DateTime(2026, 12, 20),
-      ),
-    );
+      expect(mataKuliahId, greaterThan(0));
 
-    expect(tugasId, greaterThan(0));
+      // 2. Tambah tugas.
+      final tugasId = await tugasRepo.tambahTugas(
+        Tugas(
+          mataKuliahId: mataKuliahId,
+          judulTugas: 'Tugas Praktikum SQLite',
+          deskripsi: 'Menguji CRUD database',
+          tenggat: DateTime(2026, 12, 20),
+        ),
+      );
 
-    // 3. Baca data tugas
-    var daftarTugas = await tugasRepo.getAllTugas();
+      expect(tugasId, greaterThan(0));
 
-    expect(daftarTugas.length, 1);
-    expect(daftarTugas.first.judulTugas, 'Tugas Praktikum SQLite');
-    expect(daftarTugas.first.selesai, false);
+      // 3. Baca data tugas.
+      var daftarTugas = await tugasRepo.getAllTugas();
 
-    // 4. Ubah status tugas
-    await tugasRepo.ubahStatusTugas(tugasId, true);
+      expect(daftarTugas.length, 1);
+      expect(daftarTugas.first.judulTugas, 'Tugas Praktikum SQLite');
+      expect(daftarTugas.first.selesai, false);
 
-    final tugasDiubah = await tugasRepo.getTugasById(tugasId);
+      // 4. Ubah status tugas.
+      await tugasRepo.ubahStatusTugas(tugasId, true);
 
-    expect(tugasDiubah!.selesai, true);
+      final tugasDiubah = await tugasRepo.getTugasById(tugasId);
 
-    // 5. Hapus tugas
-    await tugasRepo.hapusTugas(tugasId);
+      expect(tugasDiubah!.selesai, true);
 
-    daftarTugas = await tugasRepo.getAllTugas();
+      // 5. Hapus tugas.
+      await tugasRepo.hapusTugas(tugasId);
 
-    expect(daftarTugas, isEmpty);
+      daftarTugas = await tugasRepo.getAllTugas();
 
-    // 6. Hapus mata kuliah
-    await mataKuliahRepo.hapusMataKuliah(mataKuliahId);
+      expect(daftarTugas, isEmpty);
 
-    final daftarMataKuliah =
-    await mataKuliahRepo.getAllMataKuliah();
+      // 6. Hapus mata kuliah.
+      await mataKuliahRepo.hapusMataKuliah(mataKuliahId);
 
-    expect(daftarMataKuliah, isEmpty);
+      final daftarMataKuliah = await mataKuliahRepo.getAllMataKuliah();
 
-    // Tutup database setelah pengujian
-    await (await AppDatabase.instance.database).close();
-  });
+      expect(daftarMataKuliah.length, mataKuliahAwal.length);
+      expect(daftarMataKuliah.any((mk) => mk.id == mataKuliahId), false);
+
+      // Tutup database.
+      await (await AppDatabase.instance.database).close();
+    },
+  );
 }

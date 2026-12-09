@@ -1,54 +1,75 @@
+
 import 'package:flutter/foundation.dart';
 
 import '../models/tugas.dart';
 import '../repositories/tugas_repository.dart';
 
-enum FilterStatusTugas { semua, belumSelesai, selesai, terlambat }
+enum FilterStatusTugas {
+  semua,
+  belumSelesai,
+  selesai,
+  terlambat,
+}
 
 class TugasViewModel extends ChangeNotifier {
   final TugasRepository _repository;
 
-  TugasViewModel({TugasRepository? repository})
-      : _repository = repository ?? TugasRepository();
+  TugasViewModel({
+    TugasRepository? repository,
+  }) : _repository = repository ?? TugasRepository();
 
   List<Tugas> _daftarTugas = [];
   TugasRingkasan _ringkasan = const TugasRingkasan();
+
   bool _isLoading = false;
   String? _errorMessage;
+
   String _keyword = '';
   int? _selectedMataKuliahId;
   FilterStatusTugas _filterStatus = FilterStatusTugas.semua;
 
+  // Getter untuk kompatibilitas kedua versi aplikasi.
+  List<Tugas> get tugas => List.unmodifiable(_daftarTugas);
   List<Tugas> get daftarTugas => List.unmodifiable(_daftarTugas);
+
   TugasRingkasan get ringkasan => _ringkasan;
+
   bool get isLoading => _isLoading;
+
+  String? get error => _errorMessage;
   String? get errorMessage => _errorMessage;
+
   String get keyword => _keyword;
+
   int? get selectedMataKuliahId => _selectedMataKuliahId;
+
   FilterStatusTugas get filterStatus => _filterStatus;
 
+  // READ
   Future<void> loadTugas() async {
     await _jalankanAksi(() async {
       await _muatData();
     });
   }
 
-  /// Memperbarui daftar dan ringkasan tanpa menampilkan indikator loading.
   Future<void> refreshSilently() async {
     try {
       await _muatData();
       _errorMessage = null;
       notifyListeners();
-    } catch (_) {
-      // Abaikan kegagalan sinkronisasi latar belakang agar UI tetap stabil.
+    } catch (e) {
+      _errorMessage = e.toString();
+      notifyListeners();
     }
   }
 
+  // SEARCH
   Future<void> setSearchKeyword(String keyword) async {
     _keyword = keyword;
     await loadTugas();
   }
 
+  // FILTER
   Future<void> setFilter({
     int? mataKuliahId,
     bool ubahMataKuliah = false,
@@ -57,9 +78,11 @@ class TugasViewModel extends ChangeNotifier {
     if (ubahMataKuliah) {
       _selectedMataKuliahId = mataKuliahId;
     }
+
     if (status != null) {
       _filterStatus = status;
     }
+
     await loadTugas();
   }
 
@@ -67,46 +90,60 @@ class TugasViewModel extends ChangeNotifier {
     _keyword = '';
     _selectedMataKuliahId = null;
     _filterStatus = FilterStatusTugas.semua;
+
     await loadTugas();
   }
 
-  Future<bool> tambahTugas(Tugas tugas) async {
-    final valid = _validasiTugas(tugas);
-    if (!valid) return false;
+  // CREATE
+  Future<bool> tambahTugas(Tugas tugasBaru) async {
+    if (!_validasiTugas(tugasBaru)) return false;
 
     return _jalankanAksi(() async {
       await _repository.tambahTugas(
-        tugas.copyWith(judulTugas: tugas.judulTugas.trim()),
+        tugasBaru.copyWith(
+          judulTugas: tugasBaru.judulTugas.trim(),
+        ),
       );
+
       await _muatData();
     });
   }
 
+  // UPDATE
   Future<bool> ubahTugas(Tugas tugas) async {
-    final valid = _validasiTugas(tugas);
-    if (!valid) return false;
+    if (!_validasiTugas(tugas)) return false;
 
     return _jalankanAksi(() async {
       await _repository.ubahTugas(
-        tugas.copyWith(judulTugas: tugas.judulTugas.trim()),
+        tugas.copyWith(
+          judulTugas: tugas.judulTugas.trim(),
+        ),
       );
+
       await _muatData();
     });
   }
 
+  // UPDATE STATUS - API versi CLASSROOM
+  Future<bool> ubahStatusTugas(int id, bool selesai) async {
+    return _jalankanAksi(() async {
+      await _repository.ubahStatusTugas(id, selesai);
+      await _muatData();
+    });
+  }
+
+  // UPDATE STATUS - API versi sebelumnya
   Future<bool> toggleStatusTugas(Tugas tugas) async {
     if (tugas.id == null) {
-      _errorMessage = 'ID tugas tidak ditemukan';
+      _errorMessage = 'ID tugas tidak ditemukan.';
       notifyListeners();
       return false;
     }
 
-    return _jalankanAksi(() async {
-      await _repository.ubahStatusTugas(tugas.id!, !tugas.selesai);
-      await _muatData();
-    });
+    return ubahStatusTugas(tugas.id!, !tugas.selesai);
   }
 
+  // DELETE
   Future<bool> hapusTugas(int id) async {
     return _jalankanAksi(() async {
       await _repository.hapusTugas(id);
@@ -114,20 +151,24 @@ class TugasViewModel extends ChangeNotifier {
     });
   }
 
+  // VALIDATION
   bool _validasiTugas(Tugas tugas) {
     if (tugas.judulTugas.trim().isEmpty) {
-      _errorMessage = 'Judul tugas tidak boleh kosong';
+      _errorMessage = 'Judul tugas tidak boleh kosong.';
       notifyListeners();
       return false;
     }
+
     if (tugas.mataKuliahId <= 0) {
-      _errorMessage = 'Mata kuliah harus dipilih';
+      _errorMessage = 'Mata kuliah harus dipilih.';
       notifyListeners();
       return false;
     }
+
     return true;
   }
 
+  // LOAD DATA
   Future<void> _muatData() async {
     final bool? selesaiFilter = switch (_filterStatus) {
       FilterStatusTugas.semua => null,
@@ -140,12 +181,17 @@ class TugasViewModel extends ChangeNotifier {
       keyword: _keyword,
       mataKuliahId: _selectedMataKuliahId,
       selesai: selesaiFilter,
-      hanyaTerlambat: _filterStatus == FilterStatusTugas.terlambat,
+      hanyaTerlambat:
+          _filterStatus == FilterStatusTugas.terlambat,
     );
+
     _ringkasan = await _repository.getRingkasanTugas();
   }
 
-  Future<bool> _jalankanAksi(Future<void> Function() aksi) async {
+  // ACTION HANDLER
+  Future<bool> _jalankanAksi(
+    Future<void> Function() aksi,
+  ) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
@@ -154,7 +200,7 @@ class TugasViewModel extends ChangeNotifier {
       await aksi();
       return true;
     } catch (e) {
-      _errorMessage = 'Terjadi kesalahan saat memproses data tugas';
+      _errorMessage = e.toString();
       return false;
     } finally {
       _isLoading = false;

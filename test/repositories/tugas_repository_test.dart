@@ -33,140 +33,153 @@ void main() {
     await (await AppDatabase.instance.database).close();
   });
 
-  test('getAllTugasWithMataKuliah mengambil nama dan kode mata kuliah', () async {
-    final mkId = await mataKuliahRepo.tambahMataKuliah(
-      const MataKuliah(
-        kodeMataKuliah: 'IF101',
-        namaMataKuliah: 'Basis Data',
-        namaDosen: 'Pak Andi',
-      ),
-    );
+  test(
+    'getAllTugasWithMataKuliah mengambil nama dan kode mata kuliah',
+    () async {
+      final mkId = await mataKuliahRepo.tambahMataKuliah(
+        const MataKuliah(
+          kodeMataKuliah: 'IF101',
+          namaMataKuliah: 'Basis Data',
+          namaDosen: 'Pak Andi',
+        ),
+      );
 
-    await tugasRepo.tambahTugas(
-      Tugas(
-        mataKuliahId: mkId,
-        judulTugas: 'Normalisasi',
-        deskripsi: 'Bentuk 3NF',
-        tenggat: DateTime(2026, 12, 15, 20, 0),
-      ),
-    );
+      await tugasRepo.tambahTugas(
+        Tugas(
+          mataKuliahId: mkId,
+          judulTugas: 'Normalisasi',
+          deskripsi: 'Bentuk 3NF',
+          tenggat: DateTime(2026, 12, 15, 20, 0),
+        ),
+      );
 
-    final hasil = await tugasRepo.getAllTugasWithMataKuliah();
+      final hasil = await tugasRepo.getAllTugasWithMataKuliah();
 
-    expect(hasil.length, 1);
-    expect(hasil.first.namaMataKuliah, 'Basis Data');
-    expect(hasil.first.kodeMataKuliah, 'IF101');
-  });
+      expect(hasil.length, 1);
+      expect(hasil.first.namaMataKuliah, 'Basis Data');
+      expect(hasil.first.kodeMataKuliah, 'IF101');
+    },
+  );
 
-  test('cariDanFilterTugas memfilter keyword, mata kuliah, status, dan overdue', () async {
-    final mkBasisData = await mataKuliahRepo.tambahMataKuliah(
-      const MataKuliah(
-        kodeMataKuliah: 'IF101',
-        namaMataKuliah: 'Basis Data',
-        namaDosen: 'Pak Andi',
-      ),
-    );
-    final mkMobile = await mataKuliahRepo.tambahMataKuliah(
-      const MataKuliah(
-        kodeMataKuliah: 'IF202',
-        namaMataKuliah: 'Pemrograman Bergerak',
-        namaDosen: 'Bu Sari',
-      ),
-    );
+  test(
+    'cariDanFilterTugas memfilter keyword, mata kuliah, status, dan overdue',
+    () async {
+      final mkBasisData = await mataKuliahRepo.tambahMataKuliah(
+        const MataKuliah(
+          kodeMataKuliah: 'IF101',
+          namaMataKuliah: 'Basis Data',
+          namaDosen: 'Pak Andi',
+        ),
+      );
+      final mkMobile = await mataKuliahRepo.tambahMataKuliah(
+        const MataKuliah(
+          kodeMataKuliah: 'IF202',
+          namaMataKuliah: 'Pemrograman Bergerak',
+          namaDosen: 'Bu Sari',
+        ),
+      );
 
-    final sekarang = DateTime(2026, 12, 9, 12, 0);
+      final sekarang = DateTime(2026, 12, 9, 12, 0);
 
-    await tugasRepo.tambahTugas(
-      Tugas(
+      await tugasRepo.tambahTugas(
+        Tugas(
+          mataKuliahId: mkBasisData,
+          judulTugas: 'ERD Toko',
+          deskripsi: 'Relasi tabel',
+          tenggat: DateTime(2026, 12, 8, 12, 0),
+          selesai: false,
+        ),
+      );
+      await tugasRepo.tambahTugas(
+        Tugas(
+          mataKuliahId: mkMobile,
+          judulTugas: 'Layout Flutter',
+          deskripsi: 'Halaman beranda',
+          tenggat: DateTime(2026, 12, 11, 12, 0),
+          selesai: false,
+        ),
+      );
+      await tugasRepo.tambahTugas(
+        Tugas(
+          mataKuliahId: mkMobile,
+          judulTugas: 'Setup Repo',
+          deskripsi: 'Init project',
+          tenggat: DateTime(2026, 12, 7, 12, 0),
+          selesai: true,
+        ),
+      );
+
+      final cariMatkul = await tugasRepo.cariDanFilterTugas(
+        keyword: 'bergerak',
+      );
+      expect(cariMatkul.length, 2);
+
+      final filterMk = await tugasRepo.cariDanFilterTugas(
         mataKuliahId: mkBasisData,
-        judulTugas: 'ERD Toko',
-        deskripsi: 'Relasi tabel',
-        tenggat: DateTime(2026, 12, 8, 12, 0),
-        selesai: false,
-      ),
-    );
-    await tugasRepo.tambahTugas(
-      Tugas(
-        mataKuliahId: mkMobile,
-        judulTugas: 'Layout Flutter',
-        deskripsi: 'Halaman beranda',
-        tenggat: DateTime(2026, 12, 11, 12, 0),
-        selesai: false,
-      ),
-    );
-    await tugasRepo.tambahTugas(
-      Tugas(
-        mataKuliahId: mkMobile,
-        judulTugas: 'Setup Repo',
-        deskripsi: 'Init project',
-        tenggat: DateTime(2026, 12, 7, 12, 0),
-        selesai: true,
-      ),
-    );
+      );
+      expect(filterMk.length, 1);
+      expect(filterMk.first.judulTugas, 'ERD Toko');
 
-    final cariMatkul = await tugasRepo.cariDanFilterTugas(keyword: 'bergerak');
-    expect(cariMatkul.length, 2);
+      final filterSelesai = await tugasRepo.cariDanFilterTugas(selesai: true);
+      expect(filterSelesai.length, 1);
+      expect(filterSelesai.first.judulTugas, 'Setup Repo');
 
-    final filterMk = await tugasRepo.cariDanFilterTugas(mataKuliahId: mkBasisData);
-    expect(filterMk.length, 1);
-    expect(filterMk.first.judulTugas, 'ERD Toko');
+      final filterOverdue = await tugasRepo.cariDanFilterTugas(
+        hanyaTerlambat: true,
+        sekarang: sekarang,
+      );
+      expect(filterOverdue.length, 1);
+      expect(filterOverdue.first.judulTugas, 'ERD Toko');
+    },
+  );
 
-    final filterSelesai = await tugasRepo.cariDanFilterTugas(selesai: true);
-    expect(filterSelesai.length, 1);
-    expect(filterSelesai.first.judulTugas, 'Setup Repo');
+  test(
+    'getRingkasanTugas menghitung total, selesai, belum selesai, dan terlambat',
+    () async {
+      final mkId = await mataKuliahRepo.tambahMataKuliah(
+        const MataKuliah(
+          kodeMataKuliah: 'IF101',
+          namaMataKuliah: 'Basis Data',
+          namaDosen: 'Pak Andi',
+        ),
+      );
 
-    final filterOverdue = await tugasRepo.cariDanFilterTugas(
-      hanyaTerlambat: true,
-      sekarang: sekarang,
-    );
-    expect(filterOverdue.length, 1);
-    expect(filterOverdue.first.judulTugas, 'ERD Toko');
-  });
+      final sekarang = DateTime(2026, 12, 9, 12, 0);
 
-  test('getRingkasanTugas menghitung total, selesai, belum selesai, dan terlambat', () async {
-    final mkId = await mataKuliahRepo.tambahMataKuliah(
-      const MataKuliah(
-        kodeMataKuliah: 'IF101',
-        namaMataKuliah: 'Basis Data',
-        namaDosen: 'Pak Andi',
-      ),
-    );
+      await tugasRepo.tambahTugas(
+        Tugas(
+          mataKuliahId: mkId,
+          judulTugas: 'Tugas 1',
+          deskripsi: 'Lewat dan belum selesai',
+          tenggat: DateTime(2026, 12, 8, 12, 0),
+          selesai: false,
+        ),
+      );
+      await tugasRepo.tambahTugas(
+        Tugas(
+          mataKuliahId: mkId,
+          judulTugas: 'Tugas 2',
+          deskripsi: 'Belum lewat',
+          tenggat: DateTime(2026, 12, 12, 12, 0),
+          selesai: false,
+        ),
+      );
+      await tugasRepo.tambahTugas(
+        Tugas(
+          mataKuliahId: mkId,
+          judulTugas: 'Tugas 3',
+          deskripsi: 'Sudah selesai',
+          tenggat: DateTime(2026, 12, 7, 12, 0),
+          selesai: true,
+        ),
+      );
 
-    final sekarang = DateTime(2026, 12, 9, 12, 0);
+      final ringkasan = await tugasRepo.getRingkasanTugas(sekarang: sekarang);
 
-    await tugasRepo.tambahTugas(
-      Tugas(
-        mataKuliahId: mkId,
-        judulTugas: 'Tugas 1',
-        deskripsi: 'Lewat dan belum selesai',
-        tenggat: DateTime(2026, 12, 8, 12, 0),
-        selesai: false,
-      ),
-    );
-    await tugasRepo.tambahTugas(
-      Tugas(
-        mataKuliahId: mkId,
-        judulTugas: 'Tugas 2',
-        deskripsi: 'Belum lewat',
-        tenggat: DateTime(2026, 12, 12, 12, 0),
-        selesai: false,
-      ),
-    );
-    await tugasRepo.tambahTugas(
-      Tugas(
-        mataKuliahId: mkId,
-        judulTugas: 'Tugas 3',
-        deskripsi: 'Sudah selesai',
-        tenggat: DateTime(2026, 12, 7, 12, 0),
-        selesai: true,
-      ),
-    );
-
-    final ringkasan = await tugasRepo.getRingkasanTugas(sekarang: sekarang);
-
-    expect(ringkasan.total, 3);
-    expect(ringkasan.selesai, 1);
-    expect(ringkasan.belumSelesai, 2);
-    expect(ringkasan.terlambat, 1);
-  });
+      expect(ringkasan.total, 3);
+      expect(ringkasan.selesai, 1);
+      expect(ringkasan.belumSelesai, 2);
+      expect(ringkasan.terlambat, 1);
+    },
+  );
 }

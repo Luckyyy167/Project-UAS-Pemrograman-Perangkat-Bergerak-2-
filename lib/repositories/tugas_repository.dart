@@ -25,12 +25,11 @@ class TugasRepository {
     AppDatabase? appDatabase,
   }) : _appDatabase = appDatabase ?? AppDatabase.instance;
 
-  // Mengambil koneksi database.
   Future<Database> get _db async {
     return await _appDatabase.database;
   }
 
-  // CREATE: Menambahkan tugas.
+  // CREATE
   Future<int> tambahTugas(Tugas tugas) async {
     final db = await _db;
 
@@ -41,19 +40,25 @@ class TugasRepository {
     );
   }
 
-  // READ: Mengambil seluruh tugas.
+  // READ: Semua tugas beserta nama mata kuliah.
   Future<List<Tugas>> getAllTugas() async {
     final db = await _db;
 
-    final hasil = await db.query(
-      'tugas',
-      orderBy: 'tenggat ASC',
-    );
+    final hasil = await db.rawQuery('''
+      SELECT
+        tugas.*,
+        mata_kuliah.nama_mata_kuliah,
+        mata_kuliah.kode_mata_kuliah
+      FROM tugas
+      INNER JOIN mata_kuliah
+        ON tugas.mata_kuliah_id = mata_kuliah.id
+      ORDER BY tugas.tenggat ASC
+    ''');
 
     return hasil.map((data) => Tugas.fromMap(data)).toList();
   }
 
-  // READ: Mengambil tugas berdasarkan ID.
+  // READ: Berdasarkan ID.
   Future<Tugas?> getTugasById(int id) async {
     final db = await _db;
 
@@ -64,30 +69,33 @@ class TugasRepository {
       limit: 1,
     );
 
-    if (hasil.isEmpty) {
-      return null;
-    }
+    if (hasil.isEmpty) return null;
 
     return Tugas.fromMap(hasil.first);
   }
 
-  // READ: Mengambil tugas berdasarkan mata kuliah.
+  // READ: Berdasarkan mata kuliah.
   Future<List<Tugas>> getTugasByMataKuliah(
-      int mataKuliahId,
-      ) async {
+    int mataKuliahId,
+  ) async {
     final db = await _db;
 
-    final hasil = await db.query(
-      'tugas',
-      where: 'mata_kuliah_id = ?',
-      whereArgs: [mataKuliahId],
-      orderBy: 'tenggat ASC',
-    );
+    final hasil = await db.rawQuery('''
+      SELECT
+        tugas.*,
+        mata_kuliah.nama_mata_kuliah,
+        mata_kuliah.kode_mata_kuliah
+      FROM tugas
+      INNER JOIN mata_kuliah
+        ON tugas.mata_kuliah_id = mata_kuliah.id
+      WHERE tugas.mata_kuliah_id = ?
+      ORDER BY tugas.tenggat ASC
+    ''', [mataKuliahId]);
 
     return hasil.map((data) => Tugas.fromMap(data)).toList();
   }
 
-  // READ: Mengambil tugas berdasarkan status.
+  // READ: Berdasarkan status.
   Future<List<Tugas>> getTugasByStatus(bool selesai) async {
     final db = await _db;
 
@@ -101,7 +109,7 @@ class TugasRepository {
     return hasil.map((data) => Tugas.fromMap(data)).toList();
   }
 
-  // UPDATE: Mengubah seluruh data tugas.
+  // UPDATE: Seluruh data tugas.
   Future<int> ubahTugas(Tugas tugas) async {
     if (tugas.id == null) {
       throw ArgumentError('ID tugas tidak boleh kosong');
@@ -117,11 +125,11 @@ class TugasRepository {
     );
   }
 
-  // UPDATE: Mengubah status tugas.
+  // UPDATE: Status tugas.
   Future<int> ubahStatusTugas(
-      int id,
-      bool selesai,
-      ) async {
+    int id,
+    bool selesai,
+  ) async {
     final db = await _db;
 
     return await db.update(
@@ -132,7 +140,7 @@ class TugasRepository {
     );
   }
 
-  // DELETE: Menghapus tugas.
+  // DELETE.
   Future<int> hapusTugas(int id) async {
     final db = await _db;
 
