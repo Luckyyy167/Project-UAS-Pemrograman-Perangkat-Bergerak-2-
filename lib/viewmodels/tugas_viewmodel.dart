@@ -33,6 +33,17 @@ class TugasViewModel extends ChangeNotifier {
     });
   }
 
+  /// Memperbarui daftar dan ringkasan tanpa menampilkan indikator loading.
+  Future<void> refreshSilently() async {
+    try {
+      await _muatData();
+      _errorMessage = null;
+      notifyListeners();
+    } catch (_) {
+      // Abaikan kegagalan sinkronisasi latar belakang agar UI tetap stabil.
+    }
+  }
+
   Future<void> setSearchKeyword(String keyword) async {
     _keyword = keyword;
     await loadTugas();
