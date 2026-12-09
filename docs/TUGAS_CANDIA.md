@@ -1,7 +1,7 @@
 # Catatan Kerja Candia (`feature/candia-tugas-logic`)
 
 Dokumen ini buat pegangan **Candia Purwa** saat ngerjain branch `feature/candia-tugas-logic`.
-Fokusnya di bagian data dan logika bisnis **Tugas**: query `JOIN`, filter dan pencarian, ringkasan progres, aturan *overdue*, plus state buat dipakai di UI nanti.
+Fokusnya di bagian data dan logika bisnis **Tugas**: query `JOIN`, filter dan pencarian, ringkasan progres, aturan _overdue_, plus state buat dipakai di UI nanti.
 
 > Catatan singkat: pakai package yang sudah ada di `pubspec.yaml` (`sqflite`, `provider`, `intl`, dan `sqflite_common_ffi` buat test). Tidak perlu nambah dependency baru atau bikin abstraksi yang belum kepakai.
 
@@ -10,6 +10,7 @@ Fokusnya di bagian data dan logika bisnis **Tugas**: query `JOIN`, filter dan pe
 ## 1. Posisi Kode Sekarang
 
 Dari repo yang sudah ada saat ini:
+
 - `lib/models/tugas.dart` sudah ada, isinya field dasar (`id`, `mataKuliahId`, `judulTugas`, `deskripsi`, `tenggat`, `selesai`) plus `toMap()` dan `fromMap()`.
 - `lib/repositories/tugas_repository.dart` sudah ada CRUD dasarnya (`tambahTugas`, `getAllTugas`, `getTugasById`, `getTugasByMataKuliah`, `getTugasByStatus`, `ubahTugas`, `ubahStatusTugas`, `hapusTugas`).
 - `lib/core/database/app_database.dart` sudah bikin tabel `tugas` dengan foreign key ke `mata_kuliah`.
@@ -26,14 +27,14 @@ Supaya jelas mana yang harus langsung jadi dan mana yang jadi pendukung, ini pem
 1. **Daftar Tugas Sekaligus Nama Mata Kuliah (`JOIN`)**
    Di layar daftar tugas, mahasiswa butuh langsung lihat judul tugas dan mata kuliahnya (misalnya "Basis Data" atau kode matkulnya), bukan cuma angka `mata_kuliah_id`. Query di `TugasRepository` harus pakai `JOIN` ke tabel `mata_kuliah` supaya datanya keambil dalam satu kali query, bukan ambil tugas lalu query matkul satu-satu.
 
-2. **Aturan Tugas Telat (*Overdue*)**
-   Tugas dihitung telat kalau statusnya belum selesai (`!selesai`) dan waktu tenggatnya sudah lewat dari waktu sekarang (`DateTime.now()`). Kalau tugas sudah dicentang selesai, meskipun tenggatnya sudah lewat, statusnya tidak boleh lagi dianggap *overdue*.
+2. **Aturan Tugas Telat (_Overdue_)**
+   Tugas dihitung telat kalau statusnya belum selesai (`!selesai`) dan waktu tenggatnya sudah lewat dari waktu sekarang (`DateTime.now()`). Kalau tugas sudah dicentang selesai, meskipun tenggatnya sudah lewat, statusnya tidak boleh lagi dianggap _overdue_.
 
 3. **Pencarian dan Filter Tugas**
-   Mahasiswa yang tugasnya menumpuk butuh cepat nyari tugas. Sediakan pencarian pakai kata kunci (cek ke `judul_tugas`, `deskripsi`, dan `nama_mata_kuliah`) serta filter berdasarkan `mata_kuliah_id`, status (semua, belum selesai, selesai), atau khusus yang *overdue*. Semua query wajib pakai parameter `where` + `whereArgs` di SQLite, jangan pernah tempel string input langsung ke query SQL.
+   Mahasiswa yang tugasnya menumpuk butuh cepat nyari tugas. Sediakan pencarian pakai kata kunci (cek ke `judul_tugas`, `deskripsi`, dan `nama_mata_kuliah`) serta filter berdasarkan `mata_kuliah_id`, status (semua, belum selesai, selesai), atau khusus yang _overdue_. Semua query wajib pakai parameter `where` + `whereArgs` di SQLite, jangan pernah tempel string input langsung ke query SQL.
 
 4. **Ringkasan Progres Tugas**
-   Untuk bagian header atau dashboard, siapkan data ringkasan yang jelas: total tugas, berapa yang sudah selesai, berapa yang belum selesai, dan berapa yang sedang *overdue*. Pastikan hitungannya berasal dari data nyata di database, bukan angka tebakan.
+   Untuk bagian header atau dashboard, siapkan data ringkasan yang jelas: total tugas, berapa yang sudah selesai, berapa yang belum selesai, dan berapa yang sedang _overdue_. Pastikan hitungannya berasal dari data nyata di database, bukan angka tebakan.
 
 5. **Format Tanggal yang Enak Dibaca Manusia**
    Jangan biarkan UI menampilkan string mentah `2026-12-07T22:41:00`. Di `date_formatter.dart`, pakai package `intl` untuk format tanggal yang rapi (misalnya `07 Des 2026, 22:41`) dan label bantu yang mudah dipahami saat dilihat sekilas (misalnya penanda hari ini, besok, atau sudah lewat).
@@ -47,12 +48,15 @@ Supaya jelas mana yang harus langsung jadi dan mana yang jadi pendukung, ini pem
 ### B. Fitur Umum Tambahan (Secukupnya, Jangan Berlebihan)
 
 Hal-hal ini umum dipakai di aplikasi pengelola tugas dan ringan dikerjakan di ViewModel/Model:
+
 - **Urutan prioritas otomatis**: urutkan tugas yang belum selesai dan tenggatnya paling dekat di paling atas, sedangkan tugas yang sudah selesai taruh di bawah atau dipisah filternya.
 - **Reset filter cepat**: satu method `resetFilter()` di ViewModel supaya saat pengguna mengetik pencarian lalu ingin balik ke daftar awal, UI tinggal panggil satu fungsi.
 - **`copyWith` di model `Tugas`**: memudahkan saat mau mengubah status selesai atau mengedit sebagian data tanpa bikin objek dari nol.
 
 ### C. Yang Sengaja Tidak Perlu Dibuat Dulu
+
 Biar branch cepat beres dan tidak melebar ke luar fokus UAS:
+
 - Tidak perlu bikin sistem notifikasi/alarm background dulu (itu urusan modul terpisah kalau memang diminta).
 - Tidak perlu sinkronisasi cloud atau akun online, karena penyimpanan kita full lokal SQLite.
 - Tidak perlu bikin kelas abstraksi berlapis-lapis untuk sesuatu yang cuma dipakai di satu tempat.
@@ -91,23 +95,23 @@ Biar branch cepat beres dan tidak melebar ke luar fokus UAS:
 
 1. **Siapkan branch**
    Checkout dari `main` terbaru, lalu buat branch `feature/candia-tugas-logic`.
-   *Cek selesai:* `flutter pub get` dan `flutter analyze` jalan tanpa error.
+   _Cek selesai:_ `flutter pub get` dan `flutter analyze` jalan tanpa error.
 
 2. **Buat `date_formatter.dart`**
    Tulis formatter tanggal dan label tenggat.
-   *Cek selesai:* unit test format tanggal lulus.
+   _Cek selesai:_ unit test format tanggal lulus.
 
-3. **Lengkapi `tugas.dart`**
+3. **Lengkapi `tugas.dart`**o
    Tambah field opsional `JOIN`, `copyWith`, dan getter `isOverdue`.
-   *Cek selesai:* unit test `fromMap`, `toMap`, dan skenario `isOverdue` (telat belum selesai, telat sudah selesai, belum telat) semuanya lulus.
+   _Cek selesai:_ unit test `fromMap`, `toMap`, dan skenario `isOverdue` (telat belum selesai, telat sudah selesai, belum telat) semuanya lulus.
 
 4. **Tambah query `JOIN`, filter, search, dan ringkasan di `tugas_repository.dart`**
    Tulis query SQL terparameterisasi dan pastikan data `mata_kuliah` ikut terbawa.
-   *Cek selesai:* unit test repository dengan database in-memory (`sqflite_common_ffi`) lulus.
+   _Cek selesai:_ unit test repository dengan database in-memory (`sqflite_common_ffi`) lulus.
 
 5. **Buat `tugas_viewmodel.dart`**
    Hubungkan repository ke `ChangeNotifier`, lengkapi state loading/kosong/error dan ringkasan.
-   *Cek selesai:* unit test ViewModel untuk load data, filter, mutasi CRUD, dan simulasi error lulus.
+   _Cek selesai:_ unit test ViewModel untuk load data, filter, mutasi CRUD, dan simulasi error lulus.
 
 6. **Cek akhir sebelum push**
    Jalankan `flutter analyze` dan `flutter test` secara penuh. Pastikan tidak ada file di luar jatah branch yang ikut berubah tanpa alasan, lalu commit dan push ke `feature/candia-tugas-logic`.
