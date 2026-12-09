@@ -1,122 +1,168 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import 'models/mata_kuliah.dart';
+import 'models/tugas.dart';
+import 'repositories/mata_kuliah_repository.dart';
+import 'repositories/tugas_repository.dart';
+import 'viewmodels/tugas_viewmodel.dart';
+import 'views/tugas_dashboard_page.dart';
 
 void main() {
   runApp(const MyApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class MyApp extends StatefulWidget {
+  final TugasRepository? tugasRepository;
+  final List<MataKuliah>? daftarMataKuliah;
 
-  // This widget is the root of your application.
+  const MyApp({
+    super.key,
+    this.tugasRepository,
+    this.daftarMataKuliah,
+  });
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  late final TugasRepository _repository;
+  List<MataKuliah> _daftarMataKuliah = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _repository = widget.tugasRepository ??
+        (kIsWeb ? _WebMemoryTugasRepository() : TugasRepository());
+    _muatMataKuliah();
+  }
+
+  Future<void> _muatMataKuliah() async {
+    if (widget.daftarMataKuliah != null) {
+      _daftarMataKuliah = widget.daftarMataKuliah!;
+      return;
+    }
+
+    if (kIsWeb) {
+      _daftarMataKuliah = const [
+        MataKuliah(
+          id: 1,
+          kodeMataKuliah: 'IF101',
+          namaMataKuliah: 'Basis Data',
+          namaDosen: 'Dosen Basis Data',
+        ),
+        MataKuliah(
+          id: 2,
+          kodeMataKuliah: 'IF202',
+          namaMataKuliah: 'Pemrograman Bergerak',
+          namaDosen: 'Dosen Mobile',
+        ),
+      ];
+      return;
+    }
+
+    final hasil = await MataKuliahRepository().getAllMataKuliah();
+    if (mounted) {
+      setState(() => _daftarMataKuliah = hasil);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Flutter Demo',
-      theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+    return ChangeNotifierProvider<TugasViewModel>(
+      create: (_) => TugasViewModel(repository: _repository),
+      child: MaterialApp(
+        title: 'Pengelola Tugas Kuliah',
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          useMaterial3: true,
+          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0284C7)),
+        ),
+        home: TugasDashboardPage(daftarMataKuliah: _daftarMataKuliah),
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
+// Penyimpanan sementara di memori agar preview web (Chrome) tetap berjalan tanpa sqflite.
+class _WebMemoryTugasRepository extends TugasRepository {
+  final List<Tugas> _items = [];
+  int _nextId = 1;
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
-}
-
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
-
-  void _incrementCounter() {
-    setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
-    });
+  Future<int> tambahTugas(Tugas tugas) async {
+    final baru = tugas.copyWith(id: _nextId++);
+    _items.add(baru);
+    return baru.id!;
   }
 
   @override
-  Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
-    return Scaffold(
-      appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
-      ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
-          children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-          ],
-        ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
-      ),
+  Future<int> ubahTugas(Tugas tugas) async {
+    final idx = _items.indexWhere((t) => t.id == tugas.id);
+    if (idx != -1) {
+      _items[idx] = tugas;
+      return 1;
+    }
+    return 0;
+  }
+
+  @override
+  Future<int> ubahStatusTugas(int id, bool selesai) async {
+    final idx = _items.indexWhere((t) => t.id == id);
+    if (idx != -1) {
+      _items[idx] = _items[idx].copyWith(selesai: selesai);
+      return 1;
+    }
+    return 0;
+  }
+
+  @override
+  Future<int> hapusTugas(int id) async {
+    _items.removeWhere((t) => t.id == id);
+    return 1;
+  }
+
+  @override
+  Future<List<Tugas>> cariDanFilterTugas({
+    String? keyword,
+    int? mataKuliahId,
+    bool? selesai,
+    bool? hanyaTerlambat,
+    DateTime? sekarang,
+  }) async {
+    final q = (keyword ?? '').trim().toLowerCase();
+    final hasil = _items.where((t) {
+      if (q.isNotEmpty) {
+        final cocok = t.judulTugas.toLowerCase().contains(q) ||
+            t.deskripsi.toLowerCase().contains(q) ||
+            (t.namaMataKuliah?.toLowerCase().contains(q) ?? false);
+        if (!cocok) return false;
+      }
+      if (mataKuliahId != null && t.mataKuliahId != mataKuliahId) return false;
+      if (hanyaTerlambat == true && !t.isTerlambat(sekarang)) return false;
+      if (selesai != null && t.selesai != selesai) return false;
+      return true;
+    }).toList();
+
+    hasil.sort((a, b) {
+      if (a.selesai != b.selesai) return a.selesai ? 1 : -1;
+      return a.tenggat.compareTo(b.tenggat);
+    });
+    return hasil;
+  }
+
+  @override
+  Future<TugasRingkasan> getRingkasanTugas({DateTime? sekarang}) async {
+    final total = _items.length;
+    final selesai = _items.where((t) => t.selesai).length;
+    final terlambat = _items.where((t) => t.isTerlambat(sekarang)).length;
+    return TugasRingkasan(
+      total: total,
+      selesai: selesai,
+      belumSelesai: total - selesai,
+      terlambat: terlambat,
     );
   }
 }
