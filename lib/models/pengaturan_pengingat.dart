@@ -1,3 +1,5 @@
+import 'tugas.dart';
+
 class PengaturanPengingat {
   final int id;
   final bool pengingatAktif;
@@ -49,4 +51,34 @@ class PengaturanPengingat {
       diperbaruiPada: diperbaruiPada ?? this.diperbaruiPada,
     );
   }
+}
+
+class DataNotifikasiPengingat {
+  final PengaturanPengingat pengaturan;
+  final List<Tugas> terlewatiTenggat;
+  final List<Tugas> mendekatiTenggat;
+  final List<Tugas> terjadwal;
+  final List<Tugas> selesai;
+
+  const DataNotifikasiPengingat({
+    required this.pengaturan,
+    this.terlewatiTenggat = const [],
+    this.mendekatiTenggat = const [],
+    this.terjadwal = const [],
+    this.selesai = const [],
+  });
+
+  int get jumlahBelumDibaca {
+    final belumDibacaTerlewati =
+        terlewatiTenggat.where((t) => !t.notifikasiDibaca).length;
+    final belumDibacaH1 =
+        mendekatiTenggat.where((t) => !t.notifikasiDibaca).length;
+    return belumDibacaTerlewati + belumDibacaH1;
+  }
+
+  int get totalItem =>
+      terlewatiTenggat.length +
+      mendekatiTenggat.length +
+      terjadwal.length +
+      selesai.length;
 }

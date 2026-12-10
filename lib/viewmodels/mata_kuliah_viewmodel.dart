@@ -2,6 +2,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/mata_kuliah.dart';
+import '../models/statistik_tugas.dart';
 import '../repositories/mata_kuliah_repository.dart';
 
 class MataKuliahViewModel extends ChangeNotifier {
@@ -12,10 +13,13 @@ class MataKuliahViewModel extends ChangeNotifier {
   }) : _repository = repository ?? MataKuliahRepository();
 
   List<MataKuliah> _mataKuliah = [];
+  List<RingkasanMataKuliah> _ringkasanMataKuliah = [];
   bool _isLoading = false;
   String? _error;
 
   List<MataKuliah> get mataKuliah => _mataKuliah;
+  List<RingkasanMataKuliah> get ringkasanMataKuliah =>
+      List.unmodifiable(_ringkasanMataKuliah);
   bool get isLoading => _isLoading;
   String? get error => _error;
 
@@ -26,6 +30,7 @@ class MataKuliahViewModel extends ChangeNotifier {
 
     try {
       _mataKuliah = await _repository.getAllMataKuliah();
+      _ringkasanMataKuliah = await _repository.getRingkasanMataKuliah();
     } catch (e) {
       _error = e.toString();
     } finally {
@@ -58,9 +63,15 @@ class MataKuliahViewModel extends ChangeNotifier {
     }
   }
 
-  Future<bool> hapusMataKuliah(int id) async {
+  Future<bool> hapusMataKuliah(
+    int id, {
+    bool hapusTugasTerkait = false,
+  }) async {
     try {
-      await _repository.hapusMataKuliah(id);
+      await _repository.hapusMataKuliah(
+        id,
+        hapusTugasTerkait: hapusTugasTerkait,
+      );
       await loadMataKuliah();
       return true;
     } catch (e) {

@@ -2,9 +2,11 @@
 import 'package:sqflite/sqflite.dart';
 
 import '../core/database/app_database.dart';
+import '../models/pengaturan_pengingat.dart';
 import '../models/statistik_tugas.dart';
 import '../models/tugas.dart';
 import 'mata_kuliah_repository.dart';
+import 'pengaturan_pengingat_repository.dart';
 
 enum UrutanTugas {
   tenggatTerdekat,
@@ -224,6 +226,7 @@ class TugasRepository {
     int? mataKuliahId,
     bool? selesai,
     bool? hanyaTerlambat,
+    bool kecualikanTerlambat = false,
     UrutanTugas urutan = UrutanTugas.tenggatTerdekat,
     DateTime? sekarang,
   }) async {
@@ -251,6 +254,10 @@ class TugasRepository {
     } else if (selesai != null) {
       conditions.add('t.status = ?');
       args.add(selesai ? 1 : 0);
+      if (!selesai && kecualikanTerlambat) {
+        conditions.add('t.tenggat >= ?');
+        args.add((sekarang ?? DateTime.now()).toIso8601String());
+      }
     }
 
     final whereClause =
@@ -474,5 +481,108 @@ class TugasRepository {
     ''', args);
 
     return hasil.map((data) => Tugas.fromMap(data)).toList();
+  }
+
+  /// Mengambil data tugas terkelompok untuk halaman Notifikasi Pengingat.
+  Future<DataNotifikasiPengingat> getDataNotifikasiPengingat({
+    DateTime? sekarang,
+  }) async {
+    final now = sekarang ?? DateTime.now();
+    final pengaturanRepo =
+        PengaturanPengingatRepository(appDatabase: _appDatabase);
+    final pengaturan = await pengaturanRepo.getPengaturan();
+    final semuaTugas = await getAllTugas();
+
+    final terlewatiTenggat = <Tugas>[];
+    final mendekatiTenggat = <Tugas>[];
+    final terjadwal = <Tugas>[];
+    final selesai = <Tugas>[];
+
+    for (final tugas in semuaTugas) {
+      switch (tugas.kategoriPengingat(
+        jamSebelum: pengaturan.jamSebelum,
+        sekarang: now,
+      )) {
+        case KategoriPengingatTugas.terlewatiTenggat:
+          terlewatiTenggat.add(tugas);
+        case KategoriPengingatTugas.pengingatH1:
+          mendekatiTenggat.add(tugas);
+        case KategoriPengingatTugas.terjadwal:
+          terjadwal.add(tugas);
+        case KategoriPengingatTugas.selesai:
+          selesai.add(tugas);
+      }
+    }
+
+    return DataNotifikasiPengingat(
+      pengaturan: pengaturan,
+      terlewatiTenggat: terlewatiTenggat,
+      mendekatiTenggat: mendekatiTenggat,
+      terjadwal: terjadwal,
+      selesai: selesai,
+    );
+  }
+
+  /// Mengaktifkan/menonaktifkan pengingat lokal H-1 pada satu tugas.
+  Future<int> setPengingatTugas(int id, bool aktif) async {
+    final db = await _db;
+    return await db.update(
+      'tugas',
+      {'pengingat_aktif': aktif ? 1 : 0},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  /// Menandai notifikasi satu tugas sebagai sudah dibaca.
+  Future<int> tandaiNotifikasiDibaca(int id) async {
+    final db = await _db;
+    return await db.update(
+      'tugas',
+      {'notifikasi_dibaca': 1},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  /// Menandai seluruh tugas terlambat atau mendekati tenggat sebagai sudah dibaca.
+  Future<int> tandaiSemuaNotifikasiDibaca({DateTime? sekarang}) async {
+    final db = await _db;
+    final now = sekarang ?? DateTime.now();
+    final pengaturan =
+        await PengaturanPengingatRepository(appDatabase: _appDatabase)
+            .getPengaturan();
+    final batasPengingat =
+        now.add(Duration(hours: pengaturan.jamSebelum)).toIso8601String();
+
+    return await db.update(
+      'tugas',
+      {'notifikasi_dibaca': 1},
+      where: 'status = 0 AND notifikasi_dibaca = 0 AND tenggat <= ?',
+      whereArgs: [batasPengingat],
+    );
+  }
+
+  /// Menghitung jumlah notifikasi (terlewati & mendekati tenggat) yang belum dibaca.
+  Future<int> countNotifikasiBelumDibaca({DateTime? sekarang}) async {
+    final db = await _db;
+    final now = sekarang ?? DateTime.now();
+    final pengaturan =
+        await PengaturanPengingatRepository(appDatabase: _appDatabase)
+            .getPengaturan();
+    final batasPengingat =
+        now.add(Duration(hours: pengaturan.jamSebelum)).toIso8601String();
+
+    final hasil = await db.rawQuery(
+      '''
+      SELECT COUNT(*) AS total
+      FROM tugas
+      WHERE status = 0
+        AND notifikasi_dibaca = 0
+        AND tenggat <= ?
+      ''',
+      [batasPengingat],
+    );
+    return Sqflite.firstIntValue(hasil) ?? 0;
   }
 }
