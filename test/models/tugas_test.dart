@@ -84,4 +84,81 @@ void main() {
     expect(hasil.namaMataKuliah, 'Jaringan Komputer');
     expect(hasil.selesai, true);
   });
+
+  test('toMap dan fromMap menyimpan kolom selesai_pada, pengingat_aktif, dan notifikasi_dibaca', () {
+    final selesaiPada = DateTime(2026, 12, 9, 18, 0);
+    final tugas = Tugas(
+      id: 10,
+      mataKuliahId: 2,
+      judulTugas: 'Simulasi VLAN',
+      deskripsi: 'Packet Tracer',
+      tenggat: DateTime(2026, 12, 10, 23, 59),
+      selesai: true,
+      selesaiPada: selesaiPada,
+      pengingatAktif: false,
+      notifikasiDibaca: true,
+    );
+
+    final map = tugas.toMap();
+    expect(map['selesai_pada'], selesaiPada.toIso8601String());
+    expect(map['pengingat_aktif'], 0);
+    expect(map['notifikasi_dibaca'], 1);
+
+    final hasil = Tugas.fromMap(map);
+    expect(hasil.selesaiPada, selesaiPada);
+    expect(hasil.pengingatAktif, isFalse);
+    expect(hasil.notifikasiDibaca, isTrue);
+
+    final resetSelesai = hasil.copyWith(selesai: false, clearSelesaiPada: true);
+    expect(resetSelesai.selesai, isFalse);
+    expect(resetSelesai.selesaiPada, isNull);
+  });
+
+  test('statusDinamis dan kategoriPengingat mengelompokkan tugas sesuai tenggat', () {
+    final sekarang = DateTime(2026, 12, 10, 12, 0);
+
+    final terlambat = Tugas(
+      mataKuliahId: 1,
+      judulTugas: 'Telat',
+      deskripsi: '',
+      tenggat: DateTime(2026, 12, 9, 12, 0),
+    );
+    final h1 = Tugas(
+      mataKuliahId: 1,
+      judulTugas: 'Besok',
+      deskripsi: '',
+      tenggat: DateTime(2026, 12, 11, 10, 0),
+    );
+    final terjadwal = Tugas(
+      mataKuliahId: 1,
+      judulTugas: 'Minggu depan',
+      deskripsi: '',
+      tenggat: DateTime(2026, 12, 15, 23, 59),
+    );
+    final selesai = terlambat.copyWith(selesai: true);
+
+    expect(terlambat.statusDinamis(sekarang), StatusTugas.terlewat);
+    expect(h1.statusDinamis(sekarang), StatusTugas.belumSelesai);
+    expect(selesai.statusDinamis(sekarang), StatusTugas.selesai);
+
+    expect(
+      terlambat.kategoriPengingat(sekarang: sekarang),
+      KategoriPengingatTugas.terlewatiTenggat,
+    );
+    expect(
+      h1.kategoriPengingat(sekarang: sekarang),
+      KategoriPengingatTugas.pengingatH1,
+    );
+    expect(
+      terjadwal.kategoriPengingat(sekarang: sekarang),
+      KategoriPengingatTugas.terjadwal,
+    );
+    expect(
+      selesai.kategoriPengingat(sekarang: sekarang),
+      KategoriPengingatTugas.selesai,
+    );
+    expect(h1.isMendekatiTenggat(sekarang: sekarang), isTrue);
+    expect(terjadwal.isMendekatiTenggat(sekarang: sekarang), isFalse);
+    expect(h1.sisaWaktu(sekarang), const Duration(hours: 22));
+  });
 }
