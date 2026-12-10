@@ -2,7 +2,9 @@
 import 'package:sqflite/sqflite.dart';
 
 import '../core/database/app_database.dart';
+import '../models/statistik_tugas.dart';
 import '../models/tugas.dart';
+import 'mata_kuliah_repository.dart';
 
 enum UrutanTugas {
   tenggatTerdekat,
@@ -16,13 +18,22 @@ class TugasRingkasan {
   final int selesai;
   final int belumSelesai;
   final int terlambat;
+  final int belumTerlambat;
 
   const TugasRingkasan({
     this.total = 0,
     this.selesai = 0,
     this.belumSelesai = 0,
     this.terlambat = 0,
+    this.belumTerlambat = 0,
   });
+
+  double get persentaseSelesai => total == 0 ? 0.0 : (selesai / total) * 100;
+  double get persentaseBelum =>
+      total == 0 ? 0.0 : (belumTerlambat / total) * 100;
+  double get persentaseTerlambat =>
+      total == 0 ? 0.0 : (terlambat / total) * 100;
+  int get persenSelesaiBulat => persentaseSelesai.round();
 }
 
 class TugasRepository {
@@ -277,9 +288,10 @@ class TugasRepository {
         COUNT(*) AS total,
         COALESCE(SUM(CASE WHEN status = 1 THEN 1 ELSE 0 END), 0) AS selesai,
         COALESCE(SUM(CASE WHEN status = 0 THEN 1 ELSE 0 END), 0) AS belum_selesai,
-        COALESCE(SUM(CASE WHEN status = 0 AND tenggat < ? THEN 1 ELSE 0 END), 0) AS terlambat
+        COALESCE(SUM(CASE WHEN status = 0 AND tenggat < ? THEN 1 ELSE 0 END), 0) AS terlambat,
+        COALESCE(SUM(CASE WHEN status = 0 AND tenggat >= ? THEN 1 ELSE 0 END), 0) AS belum_terlambat
       FROM tugas
-    ''', [batas]);
+    ''', [batas, batas]);
 
     if (hasil.isEmpty) {
       return const TugasRingkasan();
@@ -291,6 +303,176 @@ class TugasRepository {
       selesai: (row['selesai'] as num?)?.toInt() ?? 0,
       belumSelesai: (row['belum_selesai'] as num?)?.toInt() ?? 0,
       terlambat: (row['terlambat'] as num?)?.toInt() ?? 0,
+      belumTerlambat: (row['belum_terlambat'] as num?)?.toInt() ?? 0,
     );
+  }
+
+  /// Query total seluruh tugas di SQLite.
+  Future<int> getTotalTugas() async {
+    final db = await _db;
+    final hasil = await db.rawQuery('SELECT COUNT(*) AS total FROM tugas');
+    return Sqflite.firstIntValue(hasil) ?? 0;
+  }
+
+  /// Query jumlah tugas belum selesai (opsional hanya yang belum terlewat).
+  Future<int> getJumlahTugasBelumSelesai({
+    bool kecualikanTerlambat = false,
+    DateTime? sekarang,
+  }) async {
+    final db = await _db;
+    if (!kecualikanTerlambat) {
+      final hasil = await db.rawQuery(
+        'SELECT COUNT(*) AS total FROM tugas WHERE status = 0',
+      );
+      return Sqflite.firstIntValue(hasil) ?? 0;
+    }
+
+    final batas = (sekarang ?? DateTime.now()).toIso8601String();
+    final hasil = await db.rawQuery(
+      'SELECT COUNT(*) AS total FROM tugas WHERE status = 0 AND tenggat >= ?',
+      [batas],
+    );
+    return Sqflite.firstIntValue(hasil) ?? 0;
+  }
+
+  /// Query jumlah tugas yang sudah selesai.
+  Future<int> getJumlahTugasSelesai() async {
+    final db = await _db;
+    final hasil = await db.rawQuery(
+      'SELECT COUNT(*) AS total FROM tugas WHERE status = 1',
+    );
+    return Sqflite.firstIntValue(hasil) ?? 0;
+  }
+
+  /// Query jumlah tugas yang belum selesai dan sudah melewati tenggat.
+  Future<int> getJumlahTugasTerlewat({DateTime? sekarang}) async {
+    final db = await _db;
+    final batas = (sekarang ?? DateTime.now()).toIso8601String();
+    final hasil = await db.rawQuery(
+      'SELECT COUNT(*) AS total FROM tugas WHERE status = 0 AND tenggat < ?',
+      [batas],
+    );
+    return Sqflite.firstIntValue(hasil) ?? 0;
+  }
+
+  /// Query persentase penyelesaian tugas (0.0 - 100.0).
+  Future<double> getPersentasePenyelesaian() async {
+    final ringkasan = await getRingkasanTugas();
+    return ringkasan.persentaseSelesai;
+  }
+
+  /// Query agregasi statistik tugas per bulan (YYYY-MM).
+  Future<List<StatistikBulananTugas>> getStatistikBulanan({
+    int jumlahBulan = 6,
+    DateTime? akhirBulan,
+    bool isiBulanKosong = true,
+    DateTime? sekarang,
+  }) async {
+    final db = await _db;
+    final now = sekarang ?? DateTime.now();
+    final batasTerlambat = now.toIso8601String();
+    final jangkar = akhirBulan ?? now;
+
+    final hasil = await db.rawQuery('''
+      SELECT
+        substr(tenggat, 1, 7) AS periode,
+        COUNT(*) AS total,
+        COALESCE(SUM(CASE WHEN status = 1 THEN 1 ELSE 0 END), 0) AS selesai,
+        COALESCE(SUM(CASE WHEN status = 0 THEN 1 ELSE 0 END), 0) AS belum_selesai,
+        COALESCE(SUM(CASE WHEN status = 0 AND tenggat < ? THEN 1 ELSE 0 END), 0) AS terlambat
+      FROM tugas
+      WHERE length(tenggat) >= 7
+      GROUP BY substr(tenggat, 1, 7)
+      ORDER BY periode ASC
+    ''', [batasTerlambat]);
+
+    final byPeriode = <String, StatistikBulananTugas>{};
+    for (final row in hasil) {
+      final periode = row['periode'] as String?;
+      if (periode == null || periode.length < 7) continue;
+      final parts = periode.split('-');
+      if (parts.length != 2) continue;
+      final tahun = int.tryParse(parts[0]);
+      final bulan = int.tryParse(parts[1]);
+      if (tahun == null || bulan == null) continue;
+
+      byPeriode[periode] = StatistikBulananTugas(
+        tahun: tahun,
+        bulan: bulan,
+        periode: periode,
+        total: (row['total'] as num?)?.toInt() ?? 0,
+        selesai: (row['selesai'] as num?)?.toInt() ?? 0,
+        belumSelesai: (row['belum_selesai'] as num?)?.toInt() ?? 0,
+        terlambat: (row['terlambat'] as num?)?.toInt() ?? 0,
+      );
+    }
+
+    if (!isiBulanKosong) {
+      return byPeriode.values.toList();
+    }
+
+    final daftar = <StatistikBulananTugas>[];
+    for (var i = jumlahBulan - 1; i >= 0; i--) {
+      final tgl = DateTime(jangkar.year, jangkar.month - i, 1);
+      final key =
+          '${tgl.year.toString().padLeft(4, '0')}-${tgl.month.toString().padLeft(2, '0')}';
+      daftar.add(
+        byPeriode[key] ??
+            StatistikBulananTugas(
+              tahun: tgl.year,
+              bulan: tgl.month,
+              periode: key,
+            ),
+      );
+    }
+    return daftar;
+  }
+
+  /// Query ringkasan jumlah tugas dan persentase penyelesaian per mata kuliah.
+  Future<List<RingkasanMataKuliah>> getRingkasanPerMataKuliah({
+    DateTime? sekarang,
+  }) {
+    return MataKuliahRepository(appDatabase: _appDatabase)
+        .getRingkasanMataKuliah(sekarang: sekarang);
+  }
+
+  /// Query daftar tugas yang mendekati tenggat (dan opsional yang sudah terlewat).
+  Future<List<Tugas>> getTugasMendekatiTenggat({
+    int limit = 5,
+    Duration? rentang,
+    bool sertakanTerlambat = true,
+    DateTime? sekarang,
+  }) async {
+    final db = await _db;
+    final now = sekarang ?? DateTime.now();
+    final conditions = <String>['t.status = 0'];
+    final args = <Object?>[];
+
+    if (!sertakanTerlambat) {
+      conditions.add('t.tenggat >= ?');
+      args.add(now.toIso8601String());
+    }
+
+    if (rentang != null) {
+      conditions.add('t.tenggat <= ?');
+      args.add(now.add(rentang).toIso8601String());
+    }
+
+    final whereClause = 'WHERE ${conditions.join(' AND ')}';
+    args.add(limit);
+
+    final hasil = await db.rawQuery('''
+      SELECT
+        t.*,
+        mk.nama_mata_kuliah,
+        mk.kode_mata_kuliah
+      FROM tugas t
+      INNER JOIN mata_kuliah mk ON t.mata_kuliah_id = mk.id
+      $whereClause
+      ORDER BY t.tenggat ASC
+      LIMIT ?
+    ''', args);
+
+    return hasil.map((data) => Tugas.fromMap(data)).toList();
   }
 }

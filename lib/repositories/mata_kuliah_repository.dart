@@ -3,6 +3,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../core/database/app_database.dart';
 import '../models/mata_kuliah.dart';
+import '../models/statistik_tugas.dart';
 
 class MataKuliahRepository {
   final AppDatabase _appDatabase;
@@ -94,6 +95,39 @@ class MataKuliahRepository {
       [id],
     );
     return Sqflite.firstIntValue(hasil) ?? 0;
+  }
+
+  /// Mengambil ringkasan jumlah tugas dan persentase penyelesaian per mata kuliah.
+  Future<List<RingkasanMataKuliah>> getRingkasanMataKuliah({
+    DateTime? sekarang,
+  }) async {
+    final db = await _db;
+    final batas = (sekarang ?? DateTime.now()).toIso8601String();
+
+    final hasil = await db.rawQuery('''
+      SELECT
+        mk.*,
+        COUNT(t.id) AS total_tugas,
+        COALESCE(SUM(CASE WHEN t.status = 1 THEN 1 ELSE 0 END), 0) AS selesai,
+        COALESCE(SUM(CASE WHEN t.status = 0 THEN 1 ELSE 0 END), 0) AS belum_selesai,
+        COALESCE(SUM(CASE WHEN t.status = 0 AND t.tenggat >= ? THEN 1 ELSE 0 END), 0) AS belum_terlambat,
+        COALESCE(SUM(CASE WHEN t.status = 0 AND t.tenggat < ? THEN 1 ELSE 0 END), 0) AS terlambat
+      FROM mata_kuliah mk
+      LEFT JOIN tugas t ON t.mata_kuliah_id = mk.id
+      GROUP BY mk.id
+      ORDER BY mk.nama_mata_kuliah ASC
+    ''', [batas, batas]);
+
+    return hasil.map((row) {
+      return RingkasanMataKuliah(
+        mataKuliah: MataKuliah.fromMap(row),
+        totalTugas: (row['total_tugas'] as num?)?.toInt() ?? 0,
+        selesai: (row['selesai'] as num?)?.toInt() ?? 0,
+        belumSelesai: (row['belum_selesai'] as num?)?.toInt() ?? 0,
+        belumTerlambat: (row['belum_terlambat'] as num?)?.toInt() ?? 0,
+        terlambat: (row['terlambat'] as num?)?.toInt() ?? 0,
+      );
+    }).toList();
   }
 
   // UPDATE: Mengubah data mata kuliah.
