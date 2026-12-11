@@ -1,0 +1,143 @@
+import 'package:flutter/material.dart';
+
+import '../theme/app_colors.dart';
+import '../theme/app_text_styles.dart';
+import '../theme/app_theme.dart';
+
+/// Item tab pada [TaskoraBottomNavigation].
+class TaskoraNavItem {
+  final String label;
+  final IconData icon;
+  final IconData activeIcon;
+
+  const TaskoraNavItem({
+    required this.label,
+    required this.icon,
+    required this.activeIcon,
+  });
+}
+
+/// Navigasi bawah reusable dengan lima tab resmi Taskora.
+class TaskoraBottomNavigation extends StatelessWidget {
+  final int selectedIndex;
+  final ValueChanged<int> onTap;
+
+  /// Daftar item navigasi. Default 5 tab Taskora:
+  /// Beranda, Tugas, Mata Kuliah, Statistik, dan Profil.
+  final List<TaskoraNavItem> items;
+
+  static const List<TaskoraNavItem> defaultItems = [
+    TaskoraNavItem(
+      label: 'Beranda',
+      icon: Icons.home_outlined,
+      activeIcon: Icons.home_rounded,
+    ),
+    TaskoraNavItem(
+      label: 'Tugas',
+      icon: Icons.assignment_outlined,
+      activeIcon: Icons.assignment_rounded,
+    ),
+    TaskoraNavItem(
+      label: 'Mata Kuliah',
+      icon: Icons.menu_book_outlined,
+      activeIcon: Icons.menu_book_rounded,
+    ),
+    TaskoraNavItem(
+      label: 'Statistik',
+      icon: Icons.bar_chart_rounded,
+      activeIcon: Icons.bar_chart_rounded,
+    ),
+    TaskoraNavItem(
+      label: 'Profil',
+      icon: Icons.settings_outlined,
+      activeIcon: Icons.settings_rounded,
+    ),
+  ];
+
+  const TaskoraBottomNavigation({
+    super.key,
+    required this.selectedIndex,
+    required this.onTap,
+    this.items = defaultItems,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: AppColors.border)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+          child: Row(
+            children: List.generate(items.length, (index) {
+              final item = items[index];
+              final isSelected = index == selectedIndex;
+
+              return Expanded(
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () => onTap(index),
+                    borderRadius: BorderRadius.circular(14),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 50),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? AppColors.lime
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(
+                                AppTheme.pillRadius,
+                              ),
+                            ),
+                            child: Icon(
+                              isSelected ? item.activeIcon : item.icon,
+                              size: 21,
+                              color: isSelected
+                                  ? AppColors.onLime
+                                  : AppColors.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              item.label,
+                              maxLines: 1,
+                              style: AppTextStyles.statusLabel.copyWith(
+                                fontSize: 11.5,
+                                fontWeight: isSelected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: isSelected
+                                    ? AppColors.forest
+                                    : AppColors.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+        ),
+      ),
+    );
+  }
+}

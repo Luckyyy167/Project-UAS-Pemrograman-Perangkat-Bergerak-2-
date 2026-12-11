@@ -1,202 +1,280 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'core/theme/app_colors.dart';
+import 'core/theme/app_text_styles.dart';
+import 'core/theme/app_theme.dart';
+import 'core/widgets/taskora_bottom_navigation.dart';
+import 'core/widgets/taskora_logo.dart';
+import 'features/auth/screens/login_screen.dart';
+import 'features/courses/screens/daftar_mata_kuliah_screen.dart';
+import 'features/courses/screens/tambah_mata_kuliah_screen.dart';
+import 'features/home/screens/beranda_screen.dart';
+import 'features/profile/screens/pengaturan_profil_screen.dart';
+import 'features/reminder/screens/notifikasi_pengingat_screen.dart';
+import 'features/statistics/screens/ringkasan_statistik_screen.dart';
+import 'features/tasks/screens/daftar_tugas_screen.dart';
+import 'features/tasks/screens/detail_tugas_screen.dart';
+import 'features/tasks/screens/tambah_tugas_screen.dart';
 import 'models/mata_kuliah.dart';
-import 'models/statistik_tugas.dart';
 import 'models/tugas.dart';
+import 'repositories/mahasiswa_repository.dart';
 import 'repositories/mata_kuliah_repository.dart';
+import 'repositories/pengaturan_pengingat_repository.dart';
 import 'repositories/tugas_repository.dart';
+import 'viewmodels/mahasiswa_viewmodel.dart';
+import 'viewmodels/mata_kuliah_viewmodel.dart';
+import 'viewmodels/pengingat_viewmodel.dart';
 import 'viewmodels/tugas_viewmodel.dart';
-import 'views/tugas_dashboard_page.dart';
 
-void main() {
-  runApp(const MyApp());
+String formatDate(DateTime date) {
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Agu',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
+  ];
+  return '${date.day} ${months[date.month - 1]} ${date.year}';
 }
 
-class MyApp extends StatefulWidget {
-  final TugasRepository? tugasRepository;
-  final List<MataKuliah>? daftarMataKuliah;
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const TaskoraApp());
+}
 
-  const MyApp({
+/// Root widget aplikasi Taskora yang mendaftarkan seluruh ViewModel
+/// dan menerapkan [AppTheme.light] secara global.
+class TaskoraApp extends StatelessWidget {
+  final MahasiswaRepository? mahasiswaRepository;
+  final MataKuliahRepository? mataKuliahRepository;
+  final TugasRepository? tugasRepository;
+  final PengaturanPengingatRepository? pengaturanPengingatRepository;
+
+  const TaskoraApp({
     super.key,
+    this.mahasiswaRepository,
+    this.mataKuliahRepository,
     this.tugasRepository,
-    this.daftarMataKuliah,
+    this.pengaturanPengingatRepository,
   });
 
   @override
-  State<MyApp> createState() => _MyAppState();
-}
-
-class _MyAppState extends State<MyApp> {
-  late final TugasRepository _repository;
-  List<MataKuliah> _daftarMataKuliah = const [];
-
-  @override
-  void initState() {
-    super.initState();
-    _repository = widget.tugasRepository ??
-        (kIsWeb ? _WebMemoryTugasRepository() : TugasRepository());
-    _muatMataKuliah();
-  }
-
-  Future<void> _muatMataKuliah() async {
-    if (widget.daftarMataKuliah != null) {
-      _daftarMataKuliah = widget.daftarMataKuliah!;
-      return;
-    }
-
-    if (kIsWeb) {
-      _daftarMataKuliah = const [
-        MataKuliah(
-          id: 1,
-          kodeMataKuliah: 'IF101',
-          namaMataKuliah: 'Basis Data',
-          namaDosen: 'Dosen Basis Data',
-        ),
-        MataKuliah(
-          id: 2,
-          kodeMataKuliah: 'IF202',
-          namaMataKuliah: 'Pemrograman Bergerak',
-          namaDosen: 'Dosen Mobile',
-        ),
-      ];
-      return;
-    }
-
-    final hasil = await MataKuliahRepository().getAllMataKuliah();
-    if (mounted) {
-      setState(() => _daftarMataKuliah = hasil);
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider<TugasViewModel>(
-      create: (_) => TugasViewModel(repository: _repository),
-      child: MaterialApp(
-        title: 'Pengelola Tugas Kuliah',
-        debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          useMaterial3: true,
-          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0284C7)),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(
+          create: (_) => MahasiswaViewModel(
+            repository: mahasiswaRepository,
+          )..loadProfil(),
         ),
-        home: TugasDashboardPage(daftarMataKuliah: _daftarMataKuliah),
+        ChangeNotifierProvider(
+          create: (_) => MataKuliahViewModel(
+            repository: mataKuliahRepository,
+          )..loadMataKuliah(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => TugasViewModel(
+            repository: tugasRepository,
+          )..loadTugas(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => PengingatViewModel(
+            pengaturanRepository: pengaturanPengingatRepository,
+            tugasRepository: tugasRepository,
+          )..loadPengingat(),
+        ),
+      ],
+      child: MaterialApp(
+        title: 'Taskora',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light,
+        home: const TaskoraEntryScreen(),
       ),
     );
   }
 }
 
-// Penyimpanan sementara di memori agar preview web (Chrome) tetap berjalan tanpa sqflite.
-class _WebMemoryTugasRepository extends TugasRepository {
-  final List<Tugas> _items = [];
-  int _nextId = 1;
+/// Gerbang awal aplikasi yang mengarahkan pengguna ke [LoginScreen]
+/// jika profil mahasiswa lokal belum tersimpan, atau ke [TaskoraShell].
+class TaskoraEntryScreen extends StatelessWidget {
+  const TaskoraEntryScreen({super.key});
 
   @override
-  Future<int> tambahTugas(Tugas tugas) async {
-    final baru = tugas.copyWith(id: _nextId++);
-    _items.add(baru);
-    return baru.id!;
-  }
+  Widget build(BuildContext context) {
+    final mahasiswaVM = context.watch<MahasiswaViewModel>();
 
-  @override
-  Future<int> ubahTugas(Tugas tugas) async {
-    final idx = _items.indexWhere((t) => t.id == tugas.id);
-    if (idx != -1) {
-      _items[idx] = tugas;
-      return 1;
+    if (mahasiswaVM.isLoading &&
+        !mahasiswaVM.sudahLogin &&
+        mahasiswaVM.profil == null) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const TaskoraLogo(size: TaskoraLogoSize.large),
+              const SizedBox(height: 20),
+              const CircularProgressIndicator(color: AppColors.forest),
+              const SizedBox(height: 12),
+              Text(
+                'Memuat data Taskora...',
+                style: AppTextStyles.body.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
     }
-    return 0;
-  }
 
-  @override
-  Future<int> ubahStatusTugas(
-    int id,
-    bool selesai, {
-    DateTime? waktuSelesai,
-  }) async {
-    final idx = _items.indexWhere((t) => t.id == id);
-    if (idx != -1) {
-      _items[idx] = _items[idx].copyWith(selesai: selesai);
-      return 1;
+    if (!mahasiswaVM.sudahLogin) {
+      return LoginScreen(
+        onLoginSuccess: () {
+          context.read<MataKuliahViewModel>().loadMataKuliah();
+          context.read<TugasViewModel>().loadTugas();
+          context.read<PengingatViewModel>().loadPengingat();
+        },
+      );
     }
-    return 0;
+
+    return const TaskoraShell();
   }
+}
+
+/// Shell utama aplikasi Taskora dengan 5 tab navigasi bawah:
+/// Beranda, Tugas, Mata Kuliah, Statistik, dan Profil.
+class TaskoraShell extends StatefulWidget {
+  final int initialIndex;
+
+  const TaskoraShell({
+    super.key,
+    this.initialIndex = 0,
+  });
 
   @override
-  Future<int> hapusTugas(int id) async {
-    _items.removeWhere((t) => t.id == id);
-    return 1;
-  }
+  State<TaskoraShell> createState() => _TaskoraShellState();
+}
 
-  @override
-  Future<List<Tugas>> cariDanFilterTugas({
-    String? keyword,
-    int? mataKuliahId,
-    bool? selesai,
-    bool? hanyaTerlambat,
-    bool kecualikanTerlambat = false,
-    UrutanTugas urutan = UrutanTugas.tenggatTerdekat,
-    DateTime? sekarang,
-  }) async {
-    final q = (keyword ?? '').trim().toLowerCase();
-    final hasil = _items.where((t) {
-      if (q.isNotEmpty) {
-        final cocok = t.judulTugas.toLowerCase().contains(q) ||
-            t.deskripsi.toLowerCase().contains(q) ||
-            (t.namaMataKuliah?.toLowerCase().contains(q) ?? false);
-        if (!cocok) return false;
-      }
-      if (mataKuliahId != null && t.mataKuliahId != mataKuliahId) return false;
-      if (hanyaTerlambat == true && !t.isTerlambat(sekarang)) return false;
-      if (selesai != null && t.selesai != selesai) return false;
-      return true;
-    }).toList();
+class _TaskoraShellState extends State<TaskoraShell> {
+  late int _selectedIndex = widget.initialIndex;
 
-    hasil.sort((a, b) {
-      if (a.selesai != b.selesai) return a.selesai ? 1 : -1;
-      return a.tenggat.compareTo(b.tenggat);
+  void _selectTab(int index) {
+    if (_selectedIndex == index) return;
+    setState(() {
+      _selectedIndex = index;
     });
-    return hasil;
   }
 
-  @override
-  Future<TugasRingkasan> getRingkasanTugas({DateTime? sekarang}) async {
-    final total = _items.length;
-    final selesai = _items.where((t) => t.selesai).length;
-    final terlambat = _items.where((t) => t.isTerlambat(sekarang)).length;
-    return TugasRingkasan(
-      total: total,
-      selesai: selesai,
-      belumSelesai: total - selesai,
-      terlambat: terlambat,
+  Future<void> _bukaNotifikasi() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => const NotifikasiPengingatScreen(),
+      ),
     );
+    if (!mounted) return;
+    await context.read<PengingatViewModel>().loadPengingat();
+  }
+
+  Future<void> _bukaTambahTugas() async {
+    final created = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => const TambahTugasScreen(),
+      ),
+    );
+    if (created == true && mounted) {
+      await Future.wait([
+        context.read<TugasViewModel>().loadTugas(),
+        context.read<MataKuliahViewModel>().loadMataKuliah(),
+        context.read<PengingatViewModel>().loadPengingat(),
+      ]);
+    }
+  }
+
+  Future<void> _bukaTambahMataKuliah() async {
+    final created = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => const TambahMataKuliahScreen(),
+      ),
+    );
+    if (created == true && mounted) {
+      await Future.wait([
+        context.read<MataKuliahViewModel>().loadMataKuliah(),
+        context.read<TugasViewModel>().loadTugas(),
+      ]);
+    }
+  }
+
+  Future<void> _bukaDetailTugas(Tugas tugas) async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => DetailTugasScreen(tugas: tugas),
+      ),
+    );
+    if (changed == true && mounted) {
+      await Future.wait([
+        context.read<TugasViewModel>().loadTugas(),
+        context.read<MataKuliahViewModel>().loadMataKuliah(),
+        context.read<PengingatViewModel>().loadPengingat(),
+      ]);
+    }
+  }
+
+  void _bukaTugasUntukMataKuliah(MataKuliah matkul) {
+    context.read<TugasViewModel>().setFilter(
+          mataKuliahId: matkul.id,
+          ubahMataKuliah: true,
+        );
+    _selectTab(1);
   }
 
   @override
-  Future<List<Tugas>> getTugasMendekatiTenggat({
-    int limit = 5,
-    Duration? rentang,
-    bool sertakanTerlambat = true,
-    DateTime? sekarang,
-  }) async {
-    return _items.where((t) => !t.selesai).take(limit).toList();
-  }
+  Widget build(BuildContext context) {
+    final unreadCount = context.watch<PengingatViewModel>().jumlahBelumDibaca;
 
-  @override
-  Future<List<StatistikBulananTugas>> getStatistikBulanan({
-    int jumlahBulan = 6,
-    DateTime? akhirBulan,
-    bool isiBulanKosong = true,
-    DateTime? sekarang,
-  }) async {
-    return const [];
-  }
+    final pages = [
+      BerandaScreen(
+        onNotificationTap: _bukaNotifikasi,
+        onViewAllTasksTap: () => _selectTab(1),
+        onViewAllCoursesTap: () => _selectTab(2),
+        onAddTaskTap: _bukaTambahTugas,
+        onAddCourseTap: _bukaTambahMataKuliah,
+        onTaskTap: _bukaDetailTugas,
+        onCourseTap: _bukaTugasUntukMataKuliah,
+      ),
+      DaftarTugasScreen(
+        onNotificationTap: _bukaNotifikasi,
+      ),
+      DaftarMataKuliahScreen(
+        onNotificationTap: _bukaNotifikasi,
+        onCourseTap: _bukaTugasUntukMataKuliah,
+      ),
+      RingkasanStatistikScreen(
+        onNotificationTap: _bukaNotifikasi,
+      ),
+      PengaturanProfilScreen(
+        onNotificationTap: _bukaNotifikasi,
+        unreadNotificationCount: unreadCount,
+      ),
+    ];
 
-  @override
-  Future<List<RingkasanMataKuliah>> getRingkasanPerMataKuliah({
-    DateTime? sekarang,
-  }) async {
-    return const [];
+    return Scaffold(
+      body: IndexedStack(
+        index: _selectedIndex,
+        children: pages,
+      ),
+      bottomNavigationBar: TaskoraBottomNavigation(
+        selectedIndex: _selectedIndex,
+        onTap: _selectTab,
+      ),
+    );
   }
 }
