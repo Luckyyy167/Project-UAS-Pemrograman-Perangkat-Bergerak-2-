@@ -25,20 +25,17 @@ class TugasDashboardPage extends StatefulWidget {
 
 class _TugasDashboardPageState extends State<TugasDashboardPage> {
   final TextEditingController _searchController = TextEditingController();
-
   Timer? _searchDebounce;
   Timer? _deadlineWatcher;
 
   @override
   void initState() {
     super.initState();
-
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         context.read<TugasViewModel>().loadTugas();
       }
     });
-
     _deadlineWatcher = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted) {
         context.read<TugasViewModel>().refreshSilently();
@@ -56,7 +53,6 @@ class _TugasDashboardPageState extends State<TugasDashboardPage> {
 
   void _onSearchChanged(TugasViewModel vm, String value) {
     _searchDebounce?.cancel();
-
     _searchDebounce = Timer(const Duration(milliseconds: 250), () {
       if (mounted) {
         vm.setSearchKeyword(value);
@@ -66,10 +62,8 @@ class _TugasDashboardPageState extends State<TugasDashboardPage> {
 
   Future<void> _imporTemplateSemester(TugasViewModel vm) async {
     if (widget.daftarMataKuliah.isEmpty) return;
-
     final sekarang = DateTime.now();
     final mkPertama = widget.daftarMataKuliah.first;
-
     final mkKedua = widget.daftarMataKuliah.length > 1
         ? widget.daftarMataKuliah[1]
         : mkPertama;
@@ -84,7 +78,6 @@ class _TugasDashboardPageState extends State<TugasDashboardPage> {
         kodeMataKuliah: mkPertama.kodeMataKuliah,
       ),
     );
-
     await vm.tambahTugas(
       Tugas(
         mataKuliahId: mkKedua.id!,
@@ -112,7 +105,10 @@ class _TugasDashboardPageState extends State<TugasDashboardPage> {
           Colors.white.withValues(alpha: alphaBottom),
         ],
       ),
-      border: Border.all(color: Colors.white.withValues(alpha: 0.45), width: 1),
+      border: Border.all(
+        color: Colors.white.withValues(alpha: 0.45),
+        width: 1,
+      ),
       boxShadow: [
         BoxShadow(
           color: Colors.black.withValues(alpha: 0.08),
@@ -125,16 +121,12 @@ class _TugasDashboardPageState extends State<TugasDashboardPage> {
 
   Future<void> _bukaDialogTambahTugas() async {
     final vm = context.read<TugasViewModel>();
-
     final judulController = TextEditingController();
     final deskripsiController = TextEditingController();
-
     int? selectedMatkulId = widget.daftarMataKuliah.isNotEmpty
         ? widget.daftarMataKuliah.first.id
         : null;
-
     DateTime tenggatDipilih = DateTime.now().add(const Duration(days: 2));
-
     String? validasiError;
 
     final hasil = await showDialog<bool>(
@@ -146,8 +138,8 @@ class _TugasDashboardPageState extends State<TugasDashboardPage> {
             return Dialog(
               backgroundColor: Colors.transparent,
               insetPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 12,
+                horizontal: 20,
+                vertical: 24,
               ),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 460),
@@ -156,7 +148,7 @@ class _TugasDashboardPageState extends State<TugasDashboardPage> {
                   blurSigma: 8,
                   fillAlphaTop: 0.88,
                   fillAlphaBottom: 0.78,
-                  padding: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.all(24),
                   child: SingleChildScrollView(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -185,21 +177,20 @@ class _TugasDashboardPageState extends State<TugasDashboardPage> {
                         if (widget.daftarMataKuliah.isNotEmpty)
                           DropdownButtonFormField<int>(
                             initialValue: selectedMatkulId,
-                            isExpanded: true,
                             decoration: _inputDecoration('Mata Kuliah'),
-                            items: widget.daftarMataKuliah.map((mk) {
-                              return DropdownMenuItem<int>(
-                                value: mk.id,
-                                child: Text(
-                                  '${mk.kodeMataKuliah} - ${mk.namaMataKuliah}',
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              );
-                            }).toList(),
+                            items: widget.daftarMataKuliah
+                                .map(
+                                  (mk) => DropdownMenuItem<int>(
+                                    value: mk.id,
+                                    child: Text(
+                                      '${mk.kodeMataKuliah} - ${mk.namaMataKuliah}',
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                )
+                                .toList(),
                             onChanged: (value) {
-                              setDialogState(() {
-                                selectedMatkulId = value;
-                              });
+                              setDialogState(() => selectedMatkulId = value);
                             },
                           ),
                         const SizedBox(height: 12),
@@ -212,7 +203,6 @@ class _TugasDashboardPageState extends State<TugasDashboardPage> {
                               firstDate: DateTime(2024),
                               lastDate: DateTime(2030),
                             );
-
                             if (picked != null) {
                               setDialogState(() {
                                 tenggatDipilih = DateTime(
@@ -228,17 +218,15 @@ class _TugasDashboardPageState extends State<TugasDashboardPage> {
                           child: InputDecorator(
                             decoration: _inputDecoration('Tenggat'),
                             child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Expanded(
-                                  child: Text(
-                                    DateFormatter.formatTanggalWaktu(
-                                      tenggatDipilih,
-                                    ),
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: Color(0xFF0F172A),
-                                      fontWeight: FontWeight.w500,
-                                    ),
+                                Text(
+                                  DateFormatter.formatTanggalWaktu(
+                                    tenggatDipilih,
+                                  ),
+                                  style: const TextStyle(
+                                    color: Color(0xFF0F172A),
+                                    fontWeight: FontWeight.w500,
                                   ),
                                 ),
                                 const Icon(
@@ -262,17 +250,15 @@ class _TugasDashboardPageState extends State<TugasDashboardPage> {
                           ),
                         ],
                         const SizedBox(height: 20),
-                        Wrap(
-                          alignment: WrapAlignment.end,
-                          spacing: 8,
-                          runSpacing: 8,
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
                           children: [
                             TextButton(
-                              onPressed: () {
-                                Navigator.of(dialogContext).pop(false);
-                              },
+                              onPressed: () =>
+                                  Navigator.of(dialogContext).pop(false),
                               child: const Text('Batal'),
                             ),
+                            const SizedBox(width: 8),
                             FilledButton(
                               style: FilledButton.styleFrom(
                                 backgroundColor: const Color(0xFF0F172A),
@@ -281,11 +267,11 @@ class _TugasDashboardPageState extends State<TugasDashboardPage> {
                               onPressed: () async {
                                 if (judulController.text.trim().isEmpty) {
                                   setDialogState(() {
-                                    validasiError = 'Judul tugas wajib diisi.';
+                                    validasiError =
+                                        'Judul tugas wajib diisi.';
                                   });
                                   return;
                                 }
-
                                 if (selectedMatkulId == null) {
                                   setDialogState(() {
                                     validasiError =
@@ -295,10 +281,7 @@ class _TugasDashboardPageState extends State<TugasDashboardPage> {
                                 }
 
                                 final matkul = widget.daftarMataKuliah
-                                    .firstWhere(
-                                      (m) => m.id == selectedMatkulId,
-                                    );
-
+                                    .firstWhere((m) => m.id == selectedMatkulId);
                                 final sukses = await vm.tambahTugas(
                                   Tugas(
                                     mataKuliahId: selectedMatkulId!,
@@ -309,7 +292,6 @@ class _TugasDashboardPageState extends State<TugasDashboardPage> {
                                     kodeMataKuliah: matkul.kodeMataKuliah,
                                   ),
                                 );
-
                                 if (dialogContext.mounted && sukses) {
                                   Navigator.of(dialogContext).pop(true);
                                 }
@@ -331,7 +313,6 @@ class _TugasDashboardPageState extends State<TugasDashboardPage> {
 
     judulController.dispose();
     deskripsiController.dispose();
-
     if (hasil == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Tugas berhasil ditambahkan')),
@@ -360,231 +341,201 @@ class _TugasDashboardPageState extends State<TugasDashboardPage> {
     final vm = context.watch<TugasViewModel>();
 
     return Scaffold(
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final isCompact = constraints.maxWidth < 700;
-
-          return Stack(
-            children: [
-              Positioned.fill(
-                child: Image.asset(
-                  widget.backgroundAssetPath,
-                  fit: BoxFit.cover,
-                  alignment: Alignment.center,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset(
+            widget.backgroundAssetPath,
+            fit: BoxFit.cover,
+            alignment: Alignment.center,
+          ),
+          SafeArea(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 24,
+                ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: 920,
+                    maxHeight: 740,
+                  ),
+                  child: LiquidGlassContainer(
+                    borderRadius: 30,
+                    blurSigma: 2.5,
+                    fillAlphaTop: 0.24,
+                    fillAlphaBottom: 0.10,
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildHeader(vm),
+                        const SizedBox(height: 16),
+                        _buildFilterBar(vm),
+                        const SizedBox(height: 14),
+                        _buildRingkasanRow(vm),
+                        const SizedBox(height: 16),
+                        Expanded(child: _buildKontenDaftar(vm)),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-              SafeArea(
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1400),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isCompact ? 8 : 24,
-                        vertical: isCompact ? 8 : 20,
-                      ),
-                      child: LiquidGlassContainer(
-                        width: double.infinity,
-                        borderRadius: isCompact ? 20 : 30,
-                        blurSigma: 2.5,
-                        fillAlphaTop: 0.24,
-                        fillAlphaBottom: 0.10,
-                        padding: EdgeInsets.all(isCompact ? 12 : 24),
-                        child: SingleChildScrollView(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              _buildHeader(vm),
-                              SizedBox(height: isCompact ? 12 : 16),
-                              _buildFilterBar(vm),
-                              SizedBox(height: isCompact ? 10 : 14),
-                              _buildRingkasanRow(vm),
-                              SizedBox(height: isCompact ? 12 : 16),
-                              _buildKontenDaftar(vm),
-                            ],
-                          ),
-                        ),
+            ),
+          ),
+          Positioned(
+            right: 28,
+            bottom: 28,
+            child: Tooltip(
+              message: 'Tambah Tugas',
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: _bukaDialogTambahTugas,
+                  child: const LiquidGlassContainer(
+                    width: 64,
+                    height: 64,
+                    borderRadius: 32,
+                    blurSigma: 2.5,
+                    fillAlphaTop: 0.30,
+                    fillAlphaBottom: 0.14,
+                    child: Center(
+                      child: Icon(
+                        Icons.add,
+                        size: 30,
+                        color: Color(0xFF0F172A),
                       ),
                     ),
                   ),
                 ),
               ),
-              Positioned(
-                right: isCompact ? 16 : 28,
-                bottom: isCompact ? 16 : 28,
-                child: Tooltip(
-                  message: 'Tambah Tugas',
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: _bukaDialogTambahTugas,
-                      child: LiquidGlassContainer(
-                        width: isCompact ? 54 : 64,
-                        height: isCompact ? 54 : 64,
-                        borderRadius: isCompact ? 27 : 32,
-                        blurSigma: 2.5,
-                        fillAlphaTop: 0.30,
-                        fillAlphaBottom: 0.14,
-                        child: const Center(
-                          child: Icon(
-                            Icons.add,
-                            size: 30,
-                            color: Color(0xFF0F172A),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
+            ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildHeader(TugasViewModel vm) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final compact = constraints.maxWidth < 650;
-
-        final fieldWidth = constraints.maxWidth < 300
-            ? constraints.maxWidth
-            : compact
-            ? 280.0
-            : 220.0;
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return Wrap(
+      spacing: 12,
+      runSpacing: 12,
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          decoration: _glassSurfaceDecoration(radius: 18),
+          child: const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Pengelola Tugas Kuliah',
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF0F172A),
+                  letterSpacing: -0.3,
+                ),
+              ),
+              SizedBox(height: 2),
+              Text(
+                'Pantau tenggat dan progres mata kuliah',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: Color(0xFF1E293B),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: _glassSurfaceDecoration(radius: 18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Pengelola Tugas Kuliah',
-                    style: TextStyle(
-                      fontSize: compact ? 18 : 22,
-                      fontWeight: FontWeight.w800,
-                      color: const Color(0xFF0F172A),
-                      letterSpacing: -0.3,
-                    ),
+              width: 220,
+              decoration: _glassSurfaceDecoration(radius: 14),
+              child: TextField(
+                controller: _searchController,
+                onChanged: (value) => _onSearchChanged(vm, value),
+                style: const TextStyle(fontSize: 14, color: Color(0xFF0F172A)),
+                decoration: InputDecoration(
+                  hintText: 'Cari tugas atau matkul...',
+                  hintStyle: const TextStyle(color: Color(0xFF334155)),
+                  prefixIcon: const Icon(
+                    Icons.search,
+                    size: 18,
+                    color: Color(0xFF1E293B),
                   ),
-                  const SizedBox(height: 2),
-                  const Text(
-                    'Pantau tenggat dan progres mata kuliah',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      color: Color(0xFF1E293B),
-                    ),
+                  suffixIcon: _searchController.text.isEmpty
+                      ? null
+                      : IconButton(
+                          icon: const Icon(Icons.close, size: 16),
+                          onPressed: () {
+                            _searchController.clear();
+                            _searchDebounce?.cancel();
+                            vm.setSearchKeyword('');
+                          },
+                        ),
+                  isDense: true,
+                  filled: false,
+                  border: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 12,
                   ),
-                ],
+                ),
               ),
             ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: [
-                SizedBox(
-                  width: fieldWidth,
-                  child: Container(
-                    decoration: _glassSurfaceDecoration(radius: 14),
-                    child: TextField(
-                      controller: _searchController,
-                      onChanged: (value) {
-                        _onSearchChanged(vm, value);
-                        setState(() {});
-                      },
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: Color(0xFF0F172A),
+            if (widget.daftarMataKuliah.isNotEmpty)
+              Container(
+                width: 200,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: _glassSurfaceDecoration(radius: 14),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<int?>(
+                    value: vm.selectedMataKuliahId,
+                    isExpanded: true,
+                    icon: const Icon(
+                      Icons.filter_list,
+                      size: 18,
+                      color: Color(0xFF0F172A),
+                    ),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF0F172A),
+                    ),
+                    items: [
+                      const DropdownMenuItem<int?>(
+                        value: null,
+                        child: Text('Semua Matkul'),
                       ),
-                      decoration: InputDecoration(
-                        hintText: 'Cari tugas atau matkul...',
-                        hintStyle: const TextStyle(color: Color(0xFF334155)),
-                        prefixIcon: const Icon(
-                          Icons.search,
-                          size: 18,
-                          color: Color(0xFF1E293B),
-                        ),
-                        suffixIcon: _searchController.text.isEmpty
-                            ? null
-                            : IconButton(
-                                icon: const Icon(Icons.close, size: 16),
-                                onPressed: () {
-                                  _searchController.clear();
-                                  _searchDebounce?.cancel();
-                                  vm.setSearchKeyword('');
-                                  setState(() {});
-                                },
-                              ),
-                        isDense: true,
-                        border: InputBorder.none,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 12,
+                      ...widget.daftarMataKuliah.map(
+                        (mk) => DropdownMenuItem<int?>(
+                          value: mk.id,
+                          child: Text(
+                            '${mk.kodeMataKuliah} - ${mk.namaMataKuliah}',
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ),
+                    ],
+                    onChanged: (value) => vm.setFilter(
+                      ubahMataKuliah: true,
+                      mataKuliahId: value,
                     ),
                   ),
                 ),
-                if (widget.daftarMataKuliah.isNotEmpty)
-                  SizedBox(
-                    width: fieldWidth,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      decoration: _glassSurfaceDecoration(radius: 14),
-                      child: DropdownButtonHideUnderline(
-                        child: DropdownButton<int?>(
-                          value: vm.selectedMataKuliahId,
-                          isExpanded: true,
-                          icon: const Icon(
-                            Icons.filter_list,
-                            size: 18,
-                            color: Color(0xFF0F172A),
-                          ),
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF0F172A),
-                          ),
-                          items: [
-                            const DropdownMenuItem<int?>(
-                              value: null,
-                              child: Text('Semua Matkul'),
-                            ),
-                            ...widget.daftarMataKuliah.map(
-                              (mk) => DropdownMenuItem<int?>(
-                                value: mk.id,
-                                child: Text(
-                                  '${mk.kodeMataKuliah} - ${mk.namaMataKuliah}',
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ),
-                          ],
-                          onChanged: (value) {
-                            vm.setFilter(
-                              ubahMataKuliah: true,
-                              mataKuliahId: value,
-                            );
-                          },
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+              ),
           ],
-        );
-      },
+        ),
+      ],
     );
   }
 
@@ -601,7 +552,6 @@ class _TugasDashboardPageState extends State<TugasDashboardPage> {
       runSpacing: 8,
       children: opsi.map((item) {
         final aktif = vm.filterStatus == item.$1;
-
         return ChoiceChip(
           label: Text(item.$2),
           selected: aktif,
@@ -613,10 +563,10 @@ class _TugasDashboardPageState extends State<TugasDashboardPage> {
             fontWeight: FontWeight.w600,
             fontSize: 13,
           ),
-          side: BorderSide(color: Colors.white.withValues(alpha: 0.7)),
-          onSelected: (_) {
-            vm.setFilter(status: item.$1);
-          },
+          side: BorderSide(
+            color: Colors.white.withValues(alpha: 0.7),
+          ),
+          onSelected: (_) => vm.setFilter(status: item.$1),
         );
       }).toList(),
     );
@@ -624,355 +574,252 @@ class _TugasDashboardPageState extends State<TugasDashboardPage> {
 
   Widget _buildRingkasanRow(TugasViewModel vm) {
     final r = vm.ringkasan;
-
-    final items = [
-      ('Total', '${r.total}', const Color(0xFF0F172A)),
-      ('Aktif', '${r.belumSelesai}', const Color(0xFF0369A1)),
-      ('Selesai', '${r.selesai}', const Color(0xFF15803D)),
-      ('Terlambat', '${r.terlambat}', const Color(0xFFB91C1C)),
-    ];
-
     return LayoutBuilder(
       builder: (context, constraints) {
-        const spacing = 8.0;
+        final items = [
+          ('Total', '${r.total}', const Color(0xFF0F172A)),
+          ('Aktif', '${r.belumSelesai}', const Color(0xFF0369A1)),
+          ('Selesai', '${r.selesai}', const Color(0xFF15803D)),
+          ('Terlambat', '${r.terlambat}', const Color(0xFFB91C1C)),
+        ];
 
-        final cardWidth = constraints.maxWidth < 450
-            ? (constraints.maxWidth - spacing) / 2
-            : (constraints.maxWidth - spacing * 3) / 4;
+        Widget buildCard((String, String, Color) item) {
+          return Container(
+            margin: const EdgeInsets.all(4),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: _glassSurfaceDecoration(radius: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.$2,
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: item.$3,
+                  ),
+                ),
+                Text(
+                  item.$1,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF1E293B),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
 
-        return Wrap(
-          spacing: spacing,
-          runSpacing: spacing,
-          children: items.map((item) {
-            return SizedBox(
-              width: cardWidth,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                decoration: _glassSurfaceDecoration(radius: 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.$2,
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: item.$3,
-                      ),
-                    ),
-                    Text(
-                      item.$1,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF1E293B),
-                      ),
-                    ),
-                  ],
-                ),
+        if (constraints.maxWidth < 560) {
+          return Column(
+            children: [
+              Row(
+                children: [
+                  Expanded(child: buildCard(items[0])),
+                  Expanded(child: buildCard(items[1])),
+                ],
               ),
-            );
-          }).toList(),
+              Row(
+                children: [
+                  Expanded(child: buildCard(items[2])),
+                  Expanded(child: buildCard(items[3])),
+                ],
+              ),
+            ],
+          );
+        }
+
+        return Row(
+          children: items
+              .map((item) => Expanded(child: buildCard(item)))
+              .toList(),
         );
       },
     );
   }
 
-  Widget _buildDeadlineChip(String label, Color warna) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: warna.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          color: warna,
-        ),
-      ),
-    );
-  }
-
   Widget _buildKontenDaftar(TugasViewModel vm) {
     if (vm.isLoading) {
-      return const Padding(
-        padding: EdgeInsets.all(30),
-        child: Center(child: CircularProgressIndicator()),
-      );
+      return const Center(child: CircularProgressIndicator());
     }
 
     if (vm.errorMessage != null) {
-      return Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.85),
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              vm.errorMessage!,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Color(0xFFB91C1C),
-                fontWeight: FontWeight.w600,
+      return Center(
+        child: Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.85),
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                vm.errorMessage!,
+                style: const TextStyle(
+                  color: Color(0xFFB91C1C),
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-            ),
-            const SizedBox(height: 10),
-            FilledButton(
-              onPressed: vm.loadTugas,
-              child: const Text('Coba Lagi'),
-            ),
-          ],
+              const SizedBox(height: 10),
+              FilledButton(
+                onPressed: vm.loadTugas,
+                child: const Text('Coba Lagi'),
+              ),
+            ],
+          ),
         ),
       );
     }
 
     if (vm.daftarTugas.isEmpty) {
-      final adaFilter =
-          vm.keyword.isNotEmpty ||
+      final adaFilter = vm.keyword.isNotEmpty ||
           vm.filterStatus != FilterStatusTugas.semua ||
           vm.selectedMataKuliahId != null;
 
-      return Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-        decoration: _glassSurfaceDecoration(radius: 18),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              adaFilter
-                  ? 'Tidak ada tugas yang cocok dengan filter.'
-                  : 'Belum ada tugas kuliah yang tercatat.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Color(0xFF0F172A),
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF0F172A),
-                  ),
-                  onPressed: adaFilter
-                      ? () {
-                          _searchController.clear();
-                          _searchDebounce?.cancel();
-                          vm.resetFilter();
-                          setState(() {});
-                        }
-                      : _bukaDialogTambahTugas,
-                  child: Text(
-                    adaFilter ? 'Reset Filter' : 'Tambah Tugas Pertama',
-                  ),
+      return Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+          decoration: _glassSurfaceDecoration(radius: 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                adaFilter
+                    ? 'Tidak ada tugas yang cocok dengan filter.'
+                    : 'Belum ada tugas kuliah yang tercatat.',
+                style: const TextStyle(
+                  color: Color(0xFF0F172A),
+                  fontWeight: FontWeight.w600,
                 ),
-                if (!adaFilter && widget.daftarMataKuliah.isNotEmpty)
-                  OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF0F172A),
-                      side: const BorderSide(color: Color(0xFF0F172A)),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.center,
+                children: [
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF0F172A),
                     ),
-                    onPressed: () {
-                      _imporTemplateSemester(vm);
-                    },
-                    child: const Text('Impor Template Semester'),
+                    onPressed: adaFilter
+                        ? () {
+                            _searchController.clear();
+                            _searchDebounce?.cancel();
+                            vm.resetFilter();
+                          }
+                        : _bukaDialogTambahTugas,
+                    child: Text(
+                      adaFilter ? 'Reset Filter' : 'Tambah Tugas Pertama',
+                    ),
                   ),
-              ],
-            ),
-          ],
+                  if (!adaFilter && widget.daftarMataKuliah.isNotEmpty)
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF0F172A),
+                        side: const BorderSide(color: Color(0xFF0F172A)),
+                      ),
+                      onPressed: () => _imporTemplateSemester(vm),
+                      child: const Text('Impor Jadwal / Template Semester'),
+                    ),
+                ],
+              ),
+            ],
+          ),
         ),
       );
     }
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final compact = constraints.maxWidth < 550;
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: vm.daftarTugas.map((tugas) {
-            final sekarang = DateTime.now();
-            final sisaJam = tugas.tenggat.difference(sekarang).inHours;
-
-            final labelTenggat = DateFormatter.formatLabelTenggat(
-              tugas.tenggat,
-              selesai: tugas.selesai,
-              sekarang: sekarang,
-            );
-
-            final warnaLabel = tugas.selesai
-                ? const Color(0xFF15803D)
-                : tugas.isTerlambat(sekarang)
+    return ListView.separated(
+      itemCount: vm.daftarTugas.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 8),
+      itemBuilder: (context, index) {
+        final tugas = vm.daftarTugas[index];
+        final sekarang = DateTime.now();
+        final sisaJam = tugas.tenggat.difference(sekarang).inHours;
+        final labelTenggat = DateFormatter.formatLabelTenggat(
+          tugas.tenggat,
+          selesai: tugas.selesai,
+          sekarang: sekarang,
+        );
+        final warnaLabel = tugas.selesai
+            ? const Color(0xFF15803D)
+            : tugas.isTerlambat(sekarang)
                 ? const Color(0xFFB91C1C)
                 : sisaJam < 24
-                ? const Color(0xFFDC2626)
-                : sisaJam < 72
-                ? const Color(0xFFB45309)
-                : const Color(0xFF0369A1);
+                    ? const Color(0xFFDC2626)
+                    : sisaJam < 72
+                        ? const Color(0xFFB45309)
+                        : const Color(0xFF0369A1);
 
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: RepaintBoundary(
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                  decoration: _glassSurfaceDecoration(radius: 16),
-                  child: compact
-                      ? Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Checkbox(
-                                  value: tugas.selesai,
-                                  activeColor: const Color(0xFF0F172A),
-                                  onChanged: (_) {
-                                    vm.toggleStatusTugas(tugas);
-                                  },
-                                ),
-                                Expanded(
-                                  child: Padding(
-                                    padding: const EdgeInsets.only(top: 10),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          tugas.judulTugas,
-                                          maxLines: 3,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.w700,
-                                            color: const Color(0xFF0F172A),
-                                            decoration: tugas.selesai
-                                                ? TextDecoration.lineThrough
-                                                : TextDecoration.none,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          '${tugas.namaMataKuliah ?? 'Mata Kuliah'} • ${DateFormatter.formatTanggalWaktu(tugas.tenggat)}',
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            color: Color(0xFF334155),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                PopupMenuButton<String>(
-                                  tooltip: 'Aksi tugas',
-                                  onSelected: (value) {
-                                    if (value == 'hapus' && tugas.id != null) {
-                                      vm.hapusTugas(tugas.id!);
-                                    }
-                                  },
-                                  itemBuilder: (context) => [
-                                    const PopupMenuItem(
-                                      value: 'hapus',
-                                      child: Row(
-                                        children: [
-                                          Icon(Icons.delete_outline),
-                                          SizedBox(width: 8),
-                                          Text('Hapus'),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.only(left: 48, top: 4),
-                              child: Align(
-                                alignment: Alignment.centerLeft,
-                                child: _buildDeadlineChip(
-                                  labelTenggat,
-                                  warnaLabel,
-                                ),
-                              ),
-                            ),
-                          ],
-                        )
-                      : Row(
-                          children: [
-                            Checkbox(
-                              value: tugas.selesai,
-                              activeColor: const Color(0xFF0F172A),
-                              onChanged: (_) {
-                                vm.toggleStatusTugas(tugas);
-                              },
-                            ),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    tugas.judulTugas,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      color: const Color(0xFF0F172A),
-                                      decoration: tugas.selesai
-                                          ? TextDecoration.lineThrough
-                                          : TextDecoration.none,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    '${tugas.namaMataKuliah ?? 'Mata Kuliah'} • ${DateFormatter.formatTanggalWaktu(tugas.tenggat)}',
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      color: Color(0xFF334155),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            _buildDeadlineChip(labelTenggat, warnaLabel),
-                            if (tugas.id != null)
-                              IconButton(
-                                tooltip: 'Hapus tugas',
-                                icon: const Icon(
-                                  Icons.delete_outline,
-                                  size: 20,
-                                  color: Color(0xFF475569),
-                                ),
-                                onPressed: () {
-                                  vm.hapusTugas(tugas.id!);
-                                },
-                              ),
-                          ],
-                        ),
-                ),
+        return RepaintBoundary(
+          child: Container(
+            decoration: _glassSurfaceDecoration(radius: 16),
+            child: ListTile(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 4,
+            ),
+            leading: Checkbox(
+              value: tugas.selesai,
+              activeColor: const Color(0xFF0F172A),
+              onChanged: (_) => vm.toggleStatusTugas(tugas),
+            ),
+            title: Text(
+              tugas.judulTugas,
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF0F172A),
+                decoration:
+                    tugas.selesai ? TextDecoration.lineThrough : TextDecoration.none,
               ),
-            );
-          }).toList(),
-        );
+            ),
+            subtitle: Text(
+              '${tugas.namaMataKuliah ?? 'Mata Kuliah'} • ${DateFormatter.formatTanggalWaktu(tugas.tenggat)}',
+              style: const TextStyle(
+                fontSize: 12,
+                color: Color(0xFF334155),
+              ),
+            ),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: warnaLabel.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    labelTenggat,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: warnaLabel,
+                    ),
+                  ),
+                ),
+                if (tugas.id != null)
+                  IconButton(
+                    tooltip: 'Hapus tugas',
+                    icon: const Icon(
+                      Icons.delete_outline,
+                      size: 20,
+                      color: Color(0xFF475569),
+                    ),
+                    onPressed: () => vm.hapusTugas(tugas.id!),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
       },
     );
   }
