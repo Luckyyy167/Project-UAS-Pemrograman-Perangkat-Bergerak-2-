@@ -37,40 +37,49 @@ class DashboardHeader extends StatelessWidget {
         ? 'Kelola tugas kuliah secara offline'
         : subtitleParts.join(' • ');
 
-    return TaskoraHeader(
-      title: 'Halo, $nama!',
-      subtitle: subtitle,
-      leading: Container(
-        width: 44,
-        height: 44,
-        decoration: const BoxDecoration(
-          color: AppColors.lime,
-          shape: BoxShape.circle,
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          profil?.inisial ?? 'M',
-          style: AppTextStyles.cardTitle.copyWith(
-            color: AppColors.onLime,
-            fontWeight: FontWeight.w700,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isCompactScreen = constraints.maxWidth < 360;
+
+        return TaskoraHeader(
+          title: 'Halo, $nama!',
+          subtitle: subtitle,
+          leading: Container(
+            width: 44,
+            height: 44,
+            decoration: const BoxDecoration(
+              color: AppColors.lime,
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              profil?.inisial ?? 'M',
+              style: AppTextStyles.cardTitle.copyWith(
+                color: AppColors.onLime,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ),
-        ),
-      ),
-      trailing: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: AppColors.surface.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: const TaskoraLogo(
-          size: TaskoraLogoSize.compact,
-          horizontal: true,
-          wordmarkColor: AppColors.onForest,
-        ),
-      ),
-      onNotificationTap: onNotificationTap,
-      unreadNotificationCount: unreadNotificationCount,
-      bottom: const OfflineBanner(),
+          trailing: isCompactScreen
+              ? null
+              : Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: const TaskoraLogo(
+                    size: TaskoraLogoSize.compact,
+                    horizontal: true,
+                    wordmarkColor: AppColors.onForest,
+                  ),
+                ),
+          onNotificationTap: onNotificationTap,
+          unreadNotificationCount: unreadNotificationCount,
+          bottom: const OfflineBanner(),
+        );
+      },
     );
   }
 }

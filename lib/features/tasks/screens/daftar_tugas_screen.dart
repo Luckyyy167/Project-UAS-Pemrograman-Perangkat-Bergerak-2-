@@ -341,6 +341,7 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton(
+        heroTag: 'fab_daftar_tugas',
         onPressed: _bukaTambahTugas,
         tooltip: 'Tambah Tugas',
         child: const Icon(Icons.add_rounded, size: 28),

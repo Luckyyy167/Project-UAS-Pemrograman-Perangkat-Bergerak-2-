@@ -203,6 +203,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
       ),
       floatingActionButton: widget.onAddTaskTap != null
           ? FloatingActionButton(
+              heroTag: 'fab_beranda',
               onPressed: widget.onAddTaskTap,
               tooltip: 'Tambah Tugas',
               child: const Icon(Icons.add_rounded, size: 28),
