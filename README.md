@@ -17,10 +17,12 @@ menentukan tenggat dan status pengerjaan, serta melihat tugas berdasarkan mata k
 
 - [ Lucky Dwi Darmawan | 362558302010 ]
   Jobdesk:
-- Koordinator Kelompok
-- Merancang Skema Database
-- Menentukan Primary Repository, Foreign Key, Mengimplementasikan CRUD
-- Menjaga Integritas Relasi
+- Koordinator Kelompok & manajemen integrasi branch (`main`, `feature/database`, `feature/ui`)
+- Merancang skema database SQLite (`AppDatabase` v2), migrasi skema v1 ke v2, primary key, foreign key (`RESTRICT`), dan menjaga integritas relasi antar tabel
+- Mengimplementasikan model, repository CRUD (`MahasiswaRepository`, `MataKuliahRepository`, `TugasRepository`, `PengaturanPengingatRepository`), query filter/pencarian/pengurutan/statistik, serta ViewModel (`MahasiswaViewModel`, `MataKuliahViewModel`, `PengingatViewModel`, dan detail tugas pada `TugasViewModel`)
+- Membangun Design System Taskora (`AppColors`, `AppTextStyles`, `AppTheme`) dan komponen UI reusable (`AppCard`, `AppButton`, `StatusBadge`, `OfflineBanner`, `TaskoraHeader`, `TaskoraLogo`, `TaskoraBottomNavigation`)
+- Mengimplementasikan seluruh 10 halaman UI Taskora (Login, Beranda, Daftar Tugas & Filter, Tambah/Edit Tugas, Detail Tugas, Daftar Mata Kuliah, Tambah Mata Kuliah, Ringkasan & Statistik beserta grafik bulanan, Notifikasi Pengingat, dan Pengaturan Profil) serta integrasi navigasi (`TaskoraApp`, `TaskoraShell`) dan responsivitas mobile
+- Menulis pengujian pembuatan & migrasi database, relasi foreign key, persistensi SQLite, CRUD & statistik repository, widget test UI, serta pengujian integrasi aplikasi
 
 - [ Candia Purwa | 362558302001 ]
   Jobdesk:
