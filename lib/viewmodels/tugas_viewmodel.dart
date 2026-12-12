@@ -63,6 +63,10 @@ class TugasViewModel extends ChangeNotifier {
       _kecualikanTerlambatPadaBelumSelesai;
 
   // READ
+  Future<Tugas?> getTugasById(int id) {
+    return _repository.getTugasById(id);
+  }
+
   Future<void> loadTugas() async {
     await _jalankanAksi(() async {
       await _muatData();
