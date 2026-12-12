@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:project_uas_kelompok_2/core/database/app_database.dart';
 import 'package:project_uas_kelompok_2/models/mahasiswa.dart';
+import 'package:project_uas_kelompok_2/models/mata_kuliah.dart';
 import 'package:project_uas_kelompok_2/models/tugas.dart';
 import 'package:project_uas_kelompok_2/repositories/mahasiswa_repository.dart';
 import 'package:project_uas_kelompok_2/repositories/mata_kuliah_repository.dart';
@@ -57,10 +58,22 @@ void main() {
     expect(mhsVM.sudahLogin, isTrue);
     expect(mhsVM.profil!.nama, 'Mahasiswa Taskora');
 
-    // 2. MataKuliah
+    // 2. MataKuliah (kosong sebelum input pengguna, lalu tambah dinamis)
     await mkVM.loadMataKuliah();
-    expect(mkVM.mataKuliah.length, 4);
-    expect(mkVM.ringkasanMataKuliah.length, 4);
+    expect(mkVM.mataKuliah, isEmpty);
+    expect(mkVM.ringkasanMataKuliah, isEmpty);
+
+    final tambahMkOk = await mkVM.tambahMataKuliah(
+      const MataKuliah(
+        kodeMataKuliah: 'IF301',
+        namaMataKuliah: 'Pemrograman Mobile',
+        namaDosen: 'Bu Sari',
+        sks: 3,
+        semester: 'Semester 5',
+      ),
+    );
+    expect(tambahMkOk, isTrue);
+    expect(mkVM.mataKuliah, hasLength(1));
 
     final mkId = mkVM.mataKuliah.first.id!;
 
