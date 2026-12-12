@@ -199,8 +199,8 @@ class MataKuliahRepository {
     if (mataKuliah.namaDosen.trim().isEmpty) {
       throw ArgumentError('Nama dosen pengampu tidak boleh kosong.');
     }
-    if (mataKuliah.sks <= 0) {
-      throw ArgumentError('Jumlah SKS harus lebih dari 0.');
+    if (mataKuliah.sks <= 0 || mataKuliah.sks > 24) {
+      throw ArgumentError('Jumlah SKS harus antara 1 sampai 24.');
     }
   }
 }

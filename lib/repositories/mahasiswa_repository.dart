@@ -128,15 +128,31 @@ class MahasiswaRepository {
     );
   }
 
+  static final RegExp _nimDigitRegex = RegExp(r'^\d+$');
+
   void _validasiMahasiswa(Mahasiswa mahasiswa) {
-    if (mahasiswa.nama.trim().isEmpty) {
+    final nama = mahasiswa.nama.trim();
+    if (nama.isEmpty) {
       throw ArgumentError('Nama mahasiswa tidak boleh kosong.');
     }
-    if (mahasiswa.nim.trim().isEmpty) {
+    if (nama.length < 2) {
+      throw ArgumentError('Nama mahasiswa minimal 2 karakter.');
+    }
+
+    final nim = mahasiswa.nim.trim();
+    if (nim.isEmpty) {
       throw ArgumentError('NIM tidak boleh kosong.');
     }
-    if (mahasiswa.namaKampus.trim().isEmpty) {
+    if (!_nimDigitRegex.hasMatch(nim) || nim.length < 5 || nim.length > 20) {
+      throw ArgumentError('NIM harus berupa angka 5 sampai 20 digit.');
+    }
+
+    final kampus = mahasiswa.namaKampus.trim();
+    if (kampus.isEmpty) {
       throw ArgumentError('Nama kampus tidak boleh kosong.');
+    }
+    if (kampus.length < 3) {
+      throw ArgumentError('Nama kampus minimal 3 karakter.');
     }
   }
 }

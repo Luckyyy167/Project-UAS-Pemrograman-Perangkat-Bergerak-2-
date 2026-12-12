@@ -100,6 +100,16 @@ void main() {
         ),
         const Mahasiswa(
           nama: 'Lucky Dwi Darmawan',
+          nim: 'ABC12345',
+          namaKampus: 'Politeknik Negeri Banyuwangi',
+        ),
+        const Mahasiswa(
+          nama: 'Lucky Dwi Darmawan',
+          nim: '1234',
+          namaKampus: 'Politeknik Negeri Banyuwangi',
+        ),
+        const Mahasiswa(
+          nama: 'Lucky Dwi Darmawan',
           nim: '362355401001',
           namaKampus: '   ',
         ),

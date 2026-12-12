@@ -182,6 +182,12 @@ void main() {
         namaDosen: 'Pak Andi',
         sks: -1,
       ),
+      const MataKuliah(
+        kodeMataKuliah: 'IF101',
+        namaMataKuliah: 'Basis Data',
+        namaDosen: 'Pak Andi',
+        sks: 25,
+      ),
     ];
 
     for (final mataKuliah in dataTidakValid) {
