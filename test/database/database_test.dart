@@ -169,11 +169,21 @@ void main() {
       expect(pengingatRows.first['jam_sebelum'], 24);
 
       final mkRows = await db.query('mata_kuliah');
-      expect(mkRows.length, 4);
-      expect(mkRows.first['sks'], 3);
+      expect(mkRows, isEmpty);
 
-      // Verifikasi foreign key aktif (ON DELETE RESTRICT).
-      final mkId = mkRows.first['id'] as int;
+      // Verifikasi nilai default sks = 3 dan foreign key aktif (ON DELETE RESTRICT).
+      final mkId = await db.insert('mata_kuliah', {
+        'kode_mata_kuliah': 'IF101',
+        'nama_mata_kuliah': 'Basis Data',
+        'nama_dosen': 'Pak Andi',
+      });
+      final mkInserted = await db.query(
+        'mata_kuliah',
+        where: 'id = ?',
+        whereArgs: [mkId],
+      );
+      expect(mkInserted.single['sks'], 3);
+
       await db.insert('tugas', {
         'mata_kuliah_id': mkId,
         'judul_tugas': 'Uji FK',

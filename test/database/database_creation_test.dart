@@ -200,38 +200,10 @@ void main() {
     });
   });
 
-  group('seed awal dan nilai default database', () {
-    test('mengisi empat mata kuliah awal sesuai data seed', () async {
+  group('inisialisasi awal dan nilai default database', () {
+    test('membuat tabel mata_kuliah kosong tanpa data seed contoh', () async {
       final rows = await db.query('mata_kuliah', orderBy: 'id ASC');
-      expect(rows, hasLength(4));
-
-      const expected = [
-        {
-          'kode': 'TRPL201',
-          'nama': 'Pemrograman Mobile',
-          'dosen': 'Dosen Pemrograman Mobile',
-        },
-        {'kode': 'TRPL202', 'nama': 'Basis Data', 'dosen': 'Dosen Basis Data'},
-        {
-          'kode': 'TRPL203',
-          'nama': 'Metodologi Perangkat Lunak',
-          'dosen': 'Dosen Metodologi Perangkat Lunak',
-        },
-        {
-          'kode': 'TRPL204',
-          'nama': 'Interoperabilitas',
-          'dosen': 'Dosen Interoperabilitas',
-        },
-      ];
-
-      for (var i = 0; i < expected.length; i++) {
-        final row = rows[i];
-        expect(row['kode_mata_kuliah'], expected[i]['kode']);
-        expect(row['nama_mata_kuliah'], expected[i]['nama']);
-        expect(row['nama_dosen'], expected[i]['dosen']);
-        expect(row['sks'], 3);
-        expect(row['semester'], 'Ganjil 2026');
-      }
+      expect(rows, isEmpty);
     });
 
     test(
