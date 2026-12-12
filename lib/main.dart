@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'models/tugas.dart';
+import 'viewmodels/mahasiswa_viewmodel.dart';
 import 'viewmodels/mata_kuliah_viewmodel.dart';
 import 'viewmodels/tugas_viewmodel.dart';
 
@@ -22,6 +23,9 @@ Future<void> main() async {
   runApp(
     MultiProvider(
       providers: [
+        ChangeNotifierProvider(
+          create: (_) => MahasiswaViewModel()..loadProfil(),
+        ),
         ChangeNotifierProvider(
           create: (_) => MataKuliahViewModel()..loadMataKuliah(),
         ),
@@ -199,6 +203,7 @@ class _MainScreenState extends State<MainScreen> {
               IconButton(
                 visualDensity: VisualDensity.compact,
                 onPressed: () {
+                  context.read<MahasiswaViewModel>().loadProfil();
                   context.read<TugasViewModel>().loadTugas();
                   context.read<MataKuliahViewModel>().loadMataKuliah();
                 },
@@ -693,6 +698,33 @@ class ProfilePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final mahasiswaVM = context.watch<MahasiswaViewModel>();
+    final profil = mahasiswaVM.profil;
+    final memuat = mahasiswaVM.isLoading;
+    final gagal = mahasiswaVM.error != null;
+
+    final nama = profil?.nama.trim() ?? '';
+    final judul = nama.isNotEmpty
+        ? nama
+        : memuat
+        ? 'Memuat profil...'
+        : 'Profil Mahasiswa';
+
+    final subjudul = memuat
+        ? 'Membaca data profil dari database.'
+        : gagal
+        ? 'Data profil gagal dimuat dari database.'
+        : profil == null
+        ? 'Data profil belum tersedia di database.'
+        : 'Kelola aktivitas akademik dengan lebih mudah';
+
+    final nim = _nilaiProfil(profil?.nim, memuat: memuat, gagal: gagal);
+    final kampus = _nilaiProfil(
+      profil?.namaKampus,
+      memuat: memuat,
+      gagal: gagal,
+    );
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final padding = constraints.maxWidth < 400 ? 14.0 : 22.0;
@@ -720,10 +752,10 @@ class ProfilePage extends StatelessWidget {
 
             const SizedBox(height: 16),
 
-            const Text(
-              'Mahasiswa CLASSROOM',
+            Text(
+              judul,
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 color: textDark,
                 fontSize: 21,
                 fontWeight: FontWeight.bold,
@@ -732,14 +764,16 @@ class ProfilePage extends StatelessWidget {
 
             const SizedBox(height: 5),
 
-            const Text(
-              'Kelola aktivitas akademik dengan lebih mudah',
+            Text(
+              subjudul,
               textAlign: TextAlign.center,
-              style: TextStyle(color: muted, fontSize: 12),
+              style: const TextStyle(color: muted, fontSize: 12),
             ),
 
             const SizedBox(height: 30),
 
+            _profileItem(Icons.badge_outlined, 'NIM', nim),
+            _profileItem(Icons.account_balance_outlined, 'Kampus', kampus),
             _profileItem(Icons.school_outlined, 'Aplikasi', 'CLASSROOM'),
             _profileItem(
               Icons.layers_outlined,
@@ -752,6 +786,18 @@ class ProfilePage extends StatelessWidget {
         );
       },
     );
+  }
+
+  String _nilaiProfil(
+    String? nilai, {
+    required bool memuat,
+    required bool gagal,
+  }) {
+    final teks = nilai?.trim() ?? '';
+    if (teks.isNotEmpty) return teks;
+    if (memuat) return 'Memuat...';
+    if (gagal) return 'Gagal dimuat';
+    return 'Belum tersedia';
   }
 
   Widget _profileItem(IconData icon, String title, String value) {
