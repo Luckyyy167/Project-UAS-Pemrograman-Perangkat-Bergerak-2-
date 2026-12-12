@@ -197,7 +197,7 @@ void main() {
       );
     }
 
-    expect(await mkRepo.getAllMataKuliah(), hasLength(4));
+    expect(await mkRepo.getAllMataKuliah(), isEmpty);
 
     final id = await mkRepo.tambahMataKuliah(
       const MataKuliah(
