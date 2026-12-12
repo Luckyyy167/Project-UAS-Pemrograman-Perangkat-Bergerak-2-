@@ -376,4 +376,84 @@ void main() {
       expect(setelahUbah.deskripsi, '');
     },
   );
+
+  test(
+    'Pencarian nama tugas, kombinasi filter, pengurutan tenggatTerjauh, hasil kosong, dan read-only',
+    () async {
+      final mk1 = await mataKuliahRepo.tambahMataKuliah(
+        const MataKuliah(
+          kodeMataKuliah: 'IF101',
+          namaMataKuliah: 'Basis Data',
+          namaDosen: 'Pak Andi',
+        ),
+      );
+      final mk2 = await mataKuliahRepo.tambahMataKuliah(
+        const MataKuliah(
+          kodeMataKuliah: 'IF202',
+          namaMataKuliah: 'Pemrograman Bergerak',
+          namaDosen: 'Bu Sari',
+        ),
+      );
+
+      final sekarang = DateTime(2026, 12, 9, 12, 0);
+
+      await tugasRepo.tambahTugas(
+        Tugas(
+          mataKuliahId: mk1,
+          judulTugas: 'Laporan SQLite',
+          deskripsi: 'Tahap 1',
+          tenggat: DateTime(2026, 12, 10, 12, 0),
+          selesai: false,
+        ),
+      );
+      await tugasRepo.tambahTugas(
+        Tugas(
+          mataKuliahId: mk1,
+          judulTugas: 'Laporan ERD',
+          deskripsi: 'Sudah lewat',
+          tenggat: DateTime(2026, 12, 7, 12, 0),
+          selesai: false,
+        ),
+      );
+      await tugasRepo.tambahTugas(
+        Tugas(
+          mataKuliahId: mk2,
+          judulTugas: 'Laporan Flutter',
+          deskripsi: 'Selesai',
+          tenggat: DateTime(2026, 12, 15, 12, 0),
+          selesai: true,
+        ),
+      );
+
+      final jumlahAwal = (await tugasRepo.getAllTugas()).length;
+
+      // Pencarian berdasarkan nama tugas + kombinasi filter mata kuliah & belum selesai non-overdue.
+      final kombinasi = await tugasRepo.cariDanFilterTugas(
+        keyword: 'Laporan',
+        mataKuliahId: mk1,
+        selesai: false,
+        kecualikanTerlambat: true,
+        sekarang: sekarang,
+      );
+      expect(kombinasi.length, 1);
+      expect(kombinasi.first.judulTugas, 'Laporan SQLite');
+
+      // Pengurutan tenggat terjauh (tugas belum selesai diprioritaskan di atas tugas selesai).
+      final urutTerjauh = await tugasRepo.cariDanFilterTugas(
+        urutan: UrutanTugas.tenggatTerjauh,
+      );
+      expect(urutTerjauh.first.judulTugas, 'Laporan SQLite');
+      expect(urutTerjauh[1].judulTugas, 'Laporan ERD');
+      expect(urutTerjauh.last.judulTugas, 'Laporan Flutter');
+
+      // Hasil pencarian kosong.
+      final kosong = await tugasRepo.cariDanFilterTugas(
+        keyword: 'kata-kunci-tidak-ditemukan',
+      );
+      expect(kosong, isEmpty);
+
+      // Pastikan operasi pencarian & filter tidak mengubah jumlah baris di SQLite.
+      expect((await tugasRepo.getAllTugas()).length, jumlahAwal);
+    },
+  );
 }

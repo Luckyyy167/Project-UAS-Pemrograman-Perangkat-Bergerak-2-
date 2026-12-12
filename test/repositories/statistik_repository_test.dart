@@ -180,4 +180,75 @@ void main() {
 
     await appDb.close();
   });
+
+  test('Statistik menangani database kosong tanpa NaN dan berubah dinamis saat CRUD tugas', () async {
+    final tempDir = Directory.systemTemp.createTempSync('taskora_stat_dyn_');
+    addTearDown(() => tempDir.deleteSync(recursive: true));
+
+    final appDb = AppDatabase.withPath(p.join(tempDir.path, 'stat_dyn.db'));
+    addTearDown(appDb.close);
+
+    final db = await appDb.database;
+    await db.delete('tugas');
+    await db.delete('mata_kuliah');
+
+    final mkRepo = MataKuliahRepository(appDatabase: appDb);
+    final tugasRepo = TugasRepository(appDatabase: appDb);
+    final sekarang = DateTime(2026, 12, 10, 12, 0);
+
+    // 1. Kondisi database kosong (tidak boleh division by zero / NaN).
+    final kosong = await tugasRepo.getRingkasanTugas(sekarang: sekarang);
+    expect(kosong.total, 0);
+    expect(kosong.selesai, 0);
+    expect(kosong.belumSelesai, 0);
+    expect(kosong.terlambat, 0);
+    expect(kosong.persentaseSelesai, 0.0);
+    expect(kosong.persentaseSelesai.isNaN, isFalse);
+    expect(await tugasRepo.getTugasMendekatiTenggat(sekarang: sekarang), isEmpty);
+    expect(
+      await tugasRepo.getRingkasanPerMataKuliah(sekarang: sekarang),
+      isEmpty,
+    );
+
+    final bulananKosong = await tugasRepo.getStatistikBulanan(
+      jumlahBulan: 6,
+      sekarang: sekarang,
+    );
+    expect(bulananKosong.length, 6);
+    expect(bulananKosong.every((b) => b.total == 0), isTrue);
+
+    // 2. Perubahan statistik saat tugas ditambah, diubah statusnya, lalu dihapus.
+    final mkId = await mkRepo.tambahMataKuliah(
+      const MataKuliah(
+        kodeMataKuliah: 'IF301',
+        namaMataKuliah: 'Rekayasa Perangkat Lunak',
+        namaDosen: 'Pak Budi',
+      ),
+    );
+    final t1 = await tugasRepo.tambahTugas(
+      Tugas(
+        mataKuliahId: mkId,
+        judulTugas: 'SRS Dokumen',
+        deskripsi: 'Bab 1-3',
+        tenggat: DateTime(2026, 12, 12, 23, 59),
+        selesai: false,
+      ),
+    );
+
+    final setelahTambah = await tugasRepo.getRingkasanTugas(sekarang: sekarang);
+    expect(setelahTambah.total, 1);
+    expect(setelahTambah.selesai, 0);
+    expect(setelahTambah.persentaseSelesai, 0.0);
+
+    await tugasRepo.ubahStatusTugas(t1, true, waktuSelesai: sekarang);
+    final setelahSelesai = await tugasRepo.getRingkasanTugas(sekarang: sekarang);
+    expect(setelahSelesai.total, 1);
+    expect(setelahSelesai.selesai, 1);
+    expect(setelahSelesai.persentaseSelesai, 100.0);
+
+    await tugasRepo.hapusTugas(t1);
+    final setelahHapus = await tugasRepo.getRingkasanTugas(sekarang: sekarang);
+    expect(setelahHapus.total, 0);
+    expect(setelahHapus.persentaseSelesai, 0.0);
+  });
 }
