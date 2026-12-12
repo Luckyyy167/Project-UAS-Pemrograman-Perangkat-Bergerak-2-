@@ -3,6 +3,9 @@ import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'core/utils/date_formatter.dart';
+import 'models/mahasiswa.dart';
+import 'models/statistik_tugas.dart';
 import 'models/tugas.dart';
 import 'viewmodels/mahasiswa_viewmodel.dart';
 import 'viewmodels/mata_kuliah_viewmodel.dart';
@@ -270,17 +273,24 @@ class DashboardPage extends StatelessWidget {
     final tugasVM = context.watch<TugasViewModel>();
     final mataKuliahVM = context.watch<MataKuliahViewModel>();
 
-    final tugas = tugasVM.tugas;
+    final ringkasan = tugasVM.ringkasan;
+    final statistikBulanan = tugasVM.statistikBulanan;
+    final ringkasanMataKuliah = tugasVM.ringkasanPerMataKuliah;
+    final tugasMendekatiTenggat = tugasVM.tugasMendekatiTenggat;
     final mataKuliah = mataKuliahVM.mataKuliah;
 
-    final selesai = tugas.where((t) => t.selesai).length;
-    final belumSelesai = tugas.length - selesai;
-
-    final terlambat = tugas.where((t) {
-      return !t.selesai && t.tenggat.isBefore(DateTime.now());
-    }).length;
-
-    final terbaru = [...tugas]..sort((a, b) => a.tenggat.compareTo(b.tenggat));
+    final totalTugasMataKuliah = ringkasanMataKuliah.fold<int>(
+      0,
+      (total, item) => total + item.totalTugas,
+    );
+    final selesaiTugasMataKuliah = ringkasanMataKuliah.fold<int>(
+      0,
+      (total, item) => total + item.selesai,
+    );
+    final persentaseTugasMataKuliah = totalTugasMataKuliah == 0
+        ? 0
+        : (selesaiTugasMataKuliah / totalTugasMataKuliah * 100).round();
+    final ringkasanBulanan = _ringkasanStatistikBulanan(statistikBulanan);
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -304,9 +314,11 @@ class DashboardPage extends StatelessWidget {
               _welcomeCard(pageConstraints.maxWidth),
               const SizedBox(height: 22),
 
-              const SectionHeading(
+              SectionHeading(
                 title: 'Ringkasan Aktivitas',
-                subtitle: 'Pantau progres akademik kamu',
+                subtitle: ringkasanBulanan.isEmpty
+                    ? 'Pantau progres akademik kamu'
+                    : 'Pantau progres akademik kamu • $ringkasanBulanan',
               ),
               const SizedBox(height: 14),
 
@@ -324,25 +336,26 @@ class DashboardPage extends StatelessWidget {
                     children: [
                       StatCard(
                         title: 'Total Tugas',
-                        value: '${tugas.length}',
+                        value: '${ringkasan.total}',
                         icon: Icons.assignment_rounded,
                         color: primary,
                       ),
                       StatCard(
                         title: 'Selesai',
-                        value: '$selesai',
+                        value:
+                            '${ringkasan.selesai} (${ringkasan.persenSelesaiBulat}%)',
                         icon: Icons.check_circle_rounded,
                         color: success,
                       ),
                       StatCard(
                         title: 'Belum Selesai',
-                        value: '$belumSelesai',
+                        value: '${ringkasan.belumSelesai}',
                         icon: Icons.pending_actions_rounded,
                         color: warning,
                       ),
                       StatCard(
                         title: 'Terlambat',
-                        value: '$terlambat',
+                        value: '${ringkasan.terlambat}',
                         icon: Icons.warning_rounded,
                         color: error,
                       ),
@@ -394,9 +407,13 @@ class DashboardPage extends StatelessWidget {
                               color: textDark,
                             ),
                           ),
-                          const Text(
-                            'Terdaftar dalam sistem',
-                            style: TextStyle(color: muted, fontSize: 12),
+                          Text(
+                            '$totalTugasMataKuliah tugas • '
+                            '$persentaseTugasMataKuliah% selesai',
+                            style: const TextStyle(
+                              color: muted,
+                              fontSize: 12,
+                            ),
                           ),
                         ],
                       ),
@@ -413,15 +430,14 @@ class DashboardPage extends StatelessWidget {
               ),
               const SizedBox(height: 12),
 
-              if (terbaru.where((t) => !t.selesai).isEmpty)
+              if (tugasMendekatiTenggat.isEmpty)
                 const EmptyState(
                   icon: Icons.task_alt_rounded,
                   title: 'Tidak ada tugas',
                   subtitle: 'Semua tugas sudah selesai atau belum ditambahkan.',
                 )
               else
-                ...terbaru
-                    .where((t) => !t.selesai)
+                ...tugasMendekatiTenggat
                     .take(4)
                     .map((t) => TaskCard(tugas: t)),
             ],
@@ -463,6 +479,32 @@ class DashboardPage extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  String _ringkasanStatistikBulanan(List<StatistikBulananTugas> statistik) {
+    if (statistik.isEmpty) return '';
+
+    const namaBulan = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agu',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
+    ];
+
+    return statistik.map((item) {
+      final label = item.bulan >= 1 && item.bulan <= 12
+          ? namaBulan[item.bulan - 1]
+          : item.periode;
+      return '$label ${item.selesai}/${item.total}';
+    }).join(' · ');
   }
 }
 
@@ -599,7 +641,12 @@ class CoursesPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final courses = context.watch<MataKuliahViewModel>().mataKuliah;
+    final mataKuliahVM = context.watch<MataKuliahViewModel>();
+    final courses = mataKuliahVM.mataKuliah;
+    final ringkasanById = {
+      for (final item in mataKuliahVM.ringkasanMataKuliah)
+        if (item.mataKuliah.id != null) item.mataKuliah.id!: item,
+    };
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -625,6 +672,10 @@ class CoursesPage extends StatelessWidget {
                 final index = entry.key;
                 final course = entry.value;
                 final color = courseColors[index % courseColors.length];
+                final ringkasan = ringkasanById[course.id];
+                final totalTugas = ringkasan?.totalTugas ?? 0;
+                final tugasSelesai = ringkasan?.selesai ?? 0;
+                final persentase = ringkasan?.persentaseSelesai.round() ?? 0;
 
                 return Container(
                   margin: const EdgeInsets.only(bottom: 12),
@@ -667,8 +718,11 @@ class CoursesPage extends StatelessWidget {
                             ),
                             const SizedBox(height: 5),
                             Text(
-                              course.kodeMataKuliah,
-                              maxLines: 1,
+                              '${course.kodeMataKuliah} • ${course.sks} SKS\n'
+                              '${course.namaDosen} • ${course.semester}\n'
+                              '$totalTugas tugas • $tugasSelesai selesai • '
+                              '$persentase%',
+                              maxLines: 4,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 color: muted,
@@ -770,7 +824,17 @@ class ProfilePage extends StatelessWidget {
               style: const TextStyle(color: muted, fontSize: 12),
             ),
 
-            const SizedBox(height: 30),
+            const SizedBox(height: 14),
+
+            Center(
+              child: TextButton.icon(
+                onPressed: () => showProfileDialog(context),
+                icon: const Icon(Icons.edit_rounded, size: 18),
+                label: const Text('Edit Profil'),
+              ),
+            ),
+
+            const SizedBox(height: 18),
 
             _profileItem(Icons.badge_outlined, 'NIM', nim),
             _profileItem(Icons.account_balance_outlined, 'Kampus', kampus),
@@ -839,6 +903,141 @@ class ProfilePage extends StatelessWidget {
 }
 
 // ============================================================
+// EDIT PROFILE DIALOG
+// ============================================================
+
+Future<void> showProfileDialog(BuildContext context) async {
+  final mahasiswaVM = context.read<MahasiswaViewModel>();
+  final profil = mahasiswaVM.profil;
+  final formKey = GlobalKey<FormState>();
+
+  final namaController = TextEditingController(text: profil?.nama ?? '');
+  final nimController = TextEditingController(text: profil?.nim ?? '');
+  final kampusController = TextEditingController(
+    text: profil?.namaKampus ?? '',
+  );
+
+  await showDialog(
+    context: context,
+    builder: (dialogContext) {
+      return AlertDialog(
+        backgroundColor: surface,
+        title: Text(
+          profil == null ? 'Lengkapi Profil' : 'Edit Profil',
+          style: const TextStyle(
+            color: textDark,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        content: SizedBox(
+          width: 420,
+          child: SingleChildScrollView(
+            child: Form(
+              key: formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextFormField(
+                    controller: namaController,
+                    decoration: const InputDecoration(
+                      labelText: 'Nama Mahasiswa',
+                      prefixIcon: Icon(Icons.person_outline_rounded),
+                    ),
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'Nama mahasiswa wajib diisi';
+                      }
+                      return null;
+                    },
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  TextFormField(
+                    controller: nimController,
+                    decoration: const InputDecoration(
+                      labelText: 'NIM',
+                      prefixIcon: Icon(Icons.badge_outlined),
+                    ),
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'NIM wajib diisi';
+                      }
+                      return null;
+                    },
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  TextFormField(
+                    controller: kampusController,
+                    decoration: const InputDecoration(
+                      labelText: 'Nama Kampus',
+                      prefixIcon: Icon(Icons.account_balance_outlined),
+                    ),
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'Nama kampus wajib diisi';
+                      }
+                      return null;
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+            },
+            child: const Text('Batal'),
+          ),
+
+          FilledButton(
+            onPressed: () async {
+              if (!formKey.currentState!.validate()) {
+                return;
+              }
+
+              final data = Mahasiswa(
+                id: profil?.id,
+                nama: namaController.text.trim(),
+                nim: nimController.text.trim(),
+                namaKampus: kampusController.text.trim(),
+                dibuatPada: profil?.dibuatPada,
+              );
+
+              final berhasil = profil == null
+                  ? await mahasiswaVM.simpanProfil(data)
+                  : await mahasiswaVM.ubahProfil(data);
+
+              if (!dialogContext.mounted) return;
+
+              if (!berhasil) {
+                ScaffoldMessenger.of(dialogContext).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      mahasiswaVM.error ?? 'Gagal menyimpan profil.',
+                    ),
+                  ),
+                );
+                return;
+              }
+
+              Navigator.pop(dialogContext);
+            },
+            child: const Text('Simpan'),
+          ),
+        ],
+      );
+    },
+  );
+
+}
+
+// ============================================================
 // TASK CARD
 // ============================================================
 
@@ -849,19 +1048,19 @@ class TaskCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final terlambat = !tugas.selesai && tugas.tenggat.isBefore(DateTime.now());
+    final status = tugas.statusDinamis();
 
-    final statusColor = tugas.selesai
-        ? success
-        : terlambat
-        ? error
-        : warning;
+    final statusColor = switch (status) {
+      StatusTugas.selesai => success,
+      StatusTugas.terlewat => error,
+      StatusTugas.belumSelesai => warning,
+    };
 
-    final statusText = tugas.selesai
-        ? 'Selesai'
-        : terlambat
-        ? 'Terlambat'
-        : 'Belum selesai';
+    final statusText = switch (status) {
+      StatusTugas.selesai => 'Selesai',
+      StatusTugas.terlewat => 'Terlambat',
+      StatusTugas.belumSelesai => 'Belum selesai',
+    };
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -879,10 +1078,21 @@ class TaskCard extends StatelessWidget {
             activeColor: success,
             visualDensity: VisualDensity.compact,
             onChanged: (value) async {
-              if (tugas.id != null) {
-                await context.read<TugasViewModel>().ubahStatusTugas(
-                  tugas.id!,
-                  value ?? false,
+              if (tugas.id == null) return;
+
+              final vm = context.read<TugasViewModel>();
+              final berhasil = await vm.ubahStatusTugas(
+                tugas.id!,
+                value ?? false,
+              );
+
+              if (!berhasil && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      vm.error ?? 'Gagal memperbarui status tugas.',
+                    ),
+                  ),
                 );
               }
             },
@@ -925,6 +1135,28 @@ class TaskCard extends StatelessWidget {
                   runSpacing: 6,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
+                    if ((tugas.namaMataKuliah ?? '').trim().isNotEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: surfaceHigh,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          tugas.namaMataKuliah!.trim(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: primary,
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -935,7 +1167,7 @@ class TaskCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 5),
                         Text(
-                          formatDate(tugas.tenggat),
+                          DateFormatter.formatTanggalWaktu(tugas.tenggat),
                           style: const TextStyle(color: muted, fontSize: 11),
                         ),
                       ],
@@ -1151,6 +1383,14 @@ class EmptyState extends StatelessWidget {
 // ============================================================
 
 Future<void> showTaskDialog(BuildContext context, {Tugas? tugas}) async {
+  if (tugas?.id != null) {
+    final detail = await context.read<TugasViewModel>().getTugasById(
+      tugas!.id!,
+    );
+    if (detail != null) tugas = detail;
+    if (!context.mounted) return;
+  }
+
   final formKey = GlobalKey<FormState>();
 
   final judulController = TextEditingController(text: tugas?.judulTugas ?? '');
@@ -1175,6 +1415,8 @@ Future<void> showTaskDialog(BuildContext context, {Tugas? tugas}) async {
 
   DateTime selectedDate =
       tugas?.tenggat ?? DateTime.now().add(const Duration(days: 1));
+  TimeOfDay selectedTime = TimeOfDay.fromDateTime(selectedDate);
+  bool selectedSelesai = tugas?.selesai ?? false;
 
   await showDialog(
     context: context,
@@ -1269,12 +1511,59 @@ Future<void> showTaskDialog(BuildContext context, {Tugas? tugas}) async {
 
                             if (picked != null) {
                               setDialogState(() {
-                                selectedDate = picked;
+                                selectedDate = DateTime(
+                                  picked.year,
+                                  picked.month,
+                                  picked.day,
+                                  selectedTime.hour,
+                                  selectedTime.minute,
+                                );
                               });
                             }
                           },
                           child: const Text('Pilih'),
                         ),
+                      ),
+
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(
+                          Icons.access_time_rounded,
+                          color: primary,
+                        ),
+                        title: const Text('Jam Tenggat'),
+                        subtitle: Text(selectedTime.format(context)),
+                        trailing: TextButton(
+                          onPressed: () async {
+                            final picked = await showTimePicker(
+                              context: context,
+                              initialTime: selectedTime,
+                            );
+
+                            if (picked != null) {
+                              setDialogState(() {
+                                selectedTime = picked;
+                              });
+                            }
+                          },
+                          child: const Text('Pilih'),
+                        ),
+                      ),
+
+                      CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        value: selectedSelesai,
+                        activeColor: success,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        title: const Text('Status Tugas'),
+                        subtitle: Text(
+                          selectedSelesai ? 'Selesai' : 'Belum selesai',
+                        ),
+                        onChanged: (value) {
+                          setDialogState(() {
+                            selectedSelesai = value ?? false;
+                          });
+                        },
                       ),
                     ],
                   ),
@@ -1302,22 +1591,38 @@ Future<void> showTaskDialog(BuildContext context, {Tugas? tugas}) async {
                     mataKuliahId: selectedCourseId!,
                     judulTugas: judulController.text.trim(),
                     deskripsi: deskripsiController.text.trim(),
-                    tenggat: selectedDate,
-                    selesai: tugas?.selesai ?? false,
+                    tenggat: DateTime(
+                      selectedDate.year,
+                      selectedDate.month,
+                      selectedDate.day,
+                      selectedTime.hour,
+                      selectedTime.minute,
+                    ),
+                    selesai: selectedSelesai,
+                    selesaiPada: tugas?.selesaiPada,
                   );
 
                   try {
                     final vm = context.read<TugasViewModel>();
 
-                    if (tugas == null) {
-                      await vm.tambahTugas(newTask);
-                    } else {
-                      await vm.ubahTugas(newTask);
+                    final berhasil = tugas == null
+                        ? await vm.tambahTugas(newTask)
+                        : await vm.ubahTugas(newTask);
+
+                    if (!dialogContext.mounted) return;
+
+                    if (!berhasil) {
+                      ScaffoldMessenger.of(dialogContext).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            vm.error ?? 'Gagal menyimpan tugas.',
+                          ),
+                        ),
+                      );
+                      return;
                     }
 
-                    if (dialogContext.mounted) {
-                      Navigator.pop(dialogContext);
-                    }
+                    Navigator.pop(dialogContext);
                   } catch (e) {
                     if (dialogContext.mounted) {
                       ScaffoldMessenger.of(dialogContext).showSnackBar(
@@ -1335,8 +1640,6 @@ Future<void> showTaskDialog(BuildContext context, {Tugas? tugas}) async {
     },
   );
 
-  judulController.dispose();
-  deskripsiController.dispose();
 }
 
 // ============================================================
@@ -1370,7 +1673,14 @@ Future<void> confirmDeleteTask(BuildContext context, Tugas tugas) async {
   );
 
   if (confirm == true && tugas.id != null && context.mounted) {
-    await context.read<TugasViewModel>().hapusTugas(tugas.id!);
+    final vm = context.read<TugasViewModel>();
+    final berhasil = await vm.hapusTugas(tugas.id!);
+
+    if (!berhasil && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(vm.error ?? 'Gagal menghapus tugas.')),
+      );
+    }
   }
 }
 
