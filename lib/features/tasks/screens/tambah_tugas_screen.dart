@@ -248,6 +248,7 @@ class _TambahTugasScreenState extends State<TambahTugasScreen> {
           ),
           Expanded(
             child: SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
               child: Form(
                 key: _formKey,

@@ -100,6 +100,7 @@ class DetailTugasScreen extends StatelessWidget {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
+          scrollable: true,
           backgroundColor: AppColors.surface,
           title: const Text('Hapus Tugas'),
           content: Text(

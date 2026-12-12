@@ -90,6 +90,7 @@ class _DaftarMataKuliahScreenState extends State<DaftarMataKuliahScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
+          scrollable: true,
           backgroundColor: AppColors.surface,
           title: const Text('Hapus Mata Kuliah'),
           content: Text(
