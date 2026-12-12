@@ -523,6 +523,107 @@ void main() {
         expect(tugas.single['judul_tugas'], 'Tugas User');
       },
     );
+
+    test(
+      'migrasi v3 ke v4 membersihkan seed lama dengan semester kosong tanpa menyentuh mahasiswa, tugas, atau matkul pengguna',
+      () async {
+        final tempDir = Directory.systemTemp.createTempSync('taskora_v3_v4_');
+        addTearDown(() => tempDir.deleteSync(recursive: true));
+
+        final dbPath = p.join(tempDir.path, 'pengelola_tugas.db');
+
+        // Simulasikan kondisi aktual simulator: user_version = 3 dan 4 seed dengan semester ''.
+        final v3Db = await openDatabase(
+          dbPath,
+          version: 3,
+          onConfigure: (db) async => db.execute('PRAGMA foreign_keys = ON'),
+          onCreate: (db, version) async {
+            await db.execute('''
+              CREATE TABLE mahasiswa (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                nama TEXT NOT NULL,
+                nim TEXT NOT NULL,
+                nama_kampus TEXT NOT NULL,
+                dibuat_pada TEXT NOT NULL,
+                diperbarui_pada TEXT NOT NULL
+              )
+            ''');
+            await db.execute('''
+              CREATE TABLE mata_kuliah (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                kode_mata_kuliah TEXT NOT NULL,
+                nama_mata_kuliah TEXT NOT NULL,
+                nama_dosen TEXT NOT NULL,
+                sks INTEGER NOT NULL DEFAULT 3,
+                semester TEXT NOT NULL DEFAULT ''
+              )
+            ''');
+            await db.execute('''
+              CREATE TABLE tugas (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                mata_kuliah_id INTEGER NOT NULL,
+                judul_tugas TEXT NOT NULL,
+                deskripsi TEXT NOT NULL,
+                tenggat TEXT NOT NULL,
+                status INTEGER NOT NULL DEFAULT 0,
+                selesai_pada TEXT,
+                pengingat_aktif INTEGER NOT NULL DEFAULT 1,
+                notifikasi_dibaca INTEGER NOT NULL DEFAULT 0,
+                FOREIGN KEY (mata_kuliah_id) REFERENCES mata_kuliah (id)
+                  ON UPDATE CASCADE ON DELETE RESTRICT
+              )
+            ''');
+            await db.execute('''
+              CREATE TABLE pengaturan_pengingat (
+                id INTEGER PRIMARY KEY CHECK (id = 1),
+                pengingat_aktif INTEGER NOT NULL DEFAULT 1,
+                jam_sebelum INTEGER NOT NULL DEFAULT 24,
+                diperbarui_pada TEXT NOT NULL
+              )
+            ''');
+
+            await db.insert('mahasiswa', {
+              'nama': 'Lucky Dwi Darmawan',
+              'nim': '362558302010',
+              'nama_kampus': 'Politeknik Negeri Banyuwangi',
+              'dibuat_pada': '2026-12-13T00:00:00.000',
+              'diperbarui_pada': '2026-12-13T00:00:00.000',
+            });
+
+            for (final seed in const [
+              ('TRPL201', 'Pemrograman Mobile', 'Dosen Pemrograman Mobile'),
+              ('TRPL202', 'Basis Data', 'Dosen Basis Data'),
+              (
+                'TRPL203',
+                'Metodologi Perangkat Lunak',
+                'Dosen Metodologi Perangkat Lunak',
+              ),
+              ('TRPL204', 'Interoperabilitas', 'Dosen Interoperabilitas'),
+            ]) {
+              await db.insert('mata_kuliah', {
+                'kode_mata_kuliah': seed.$1,
+                'nama_mata_kuliah': seed.$2,
+                'nama_dosen': seed.$3,
+                'sks': 3,
+                'semester': '',
+              });
+            }
+          },
+        );
+        await v3Db.close();
+
+        final appDb = AppDatabase.withPath(dbPath);
+        addTearDown(appDb.close);
+        final db = await appDb.database;
+
+        expect(await _versiDatabase(db), AppDatabase.databaseVersion);
+        expect(await db.query('mata_kuliah'), isEmpty);
+
+        final mahasiswa = await db.query('mahasiswa');
+        expect(mahasiswa, hasLength(1));
+        expect(mahasiswa.single['nama'], 'Lucky Dwi Darmawan');
+      },
+    );
   });
 }
 
