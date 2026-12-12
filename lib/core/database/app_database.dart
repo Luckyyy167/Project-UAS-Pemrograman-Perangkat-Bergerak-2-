@@ -4,7 +4,7 @@ import 'package:sqflite/sqflite.dart';
 
 class AppDatabase {
   static const String databaseName = 'pengelola_tugas.db';
-  static const int databaseVersion = 3;
+  static const int databaseVersion = 4;
 
   // Singleton agar aplikasi menggunakan satu pengelola database.
   AppDatabase._internal() : _customPath = null;
@@ -136,6 +136,9 @@ class AppDatabase {
     if (oldVersion < 3) {
       await _migrateV2ToV3(db);
     }
+    if (oldVersion < 4) {
+      await _migrateV3ToV4(db);
+    }
   }
 
   Future<void> _migrateV1ToV2(Database db) async {
@@ -240,38 +243,42 @@ class AppDatabase {
     );
   }
 
-  /// Membersihkan data mata kuliah seed bawaan v2 secara selektif tanpa
-  /// menghapus mata kuliah buatan pengguna maupun mata kuliah yang sudah
-  /// memiliki tugas terkait.
+  /// Membersihkan data mata kuliah seed bawaan versi lama secara selektif
+  /// (baik yang memiliki semester `'Ganjil 2026'` maupun `''` dari skema awal)
+  /// tanpa menghapus mata kuliah buatan pengguna maupun yang memiliki tugas.
   Future<void> _migrateV2ToV3(Database db) async {
+    await _hapusMataKuliahSeedTanpaTugas(db);
+  }
+
+  Future<void> _migrateV3ToV4(Database db) async {
+    await _hapusMataKuliahSeedTanpaTugas(db);
+  }
+
+  Future<void> _hapusMataKuliahSeedTanpaTugas(Database db) async {
     const legacySeedCourses = [
       (
         kode: 'TRPL201',
         nama: 'Pemrograman Mobile',
         dosen: 'Dosen Pemrograman Mobile',
         sks: 3,
-        semester: 'Ganjil 2026',
       ),
       (
         kode: 'TRPL202',
         nama: 'Basis Data',
         dosen: 'Dosen Basis Data',
         sks: 3,
-        semester: 'Ganjil 2026',
       ),
       (
         kode: 'TRPL203',
         nama: 'Metodologi Perangkat Lunak',
         dosen: 'Dosen Metodologi Perangkat Lunak',
         sks: 3,
-        semester: 'Ganjil 2026',
       ),
       (
         kode: 'TRPL204',
         nama: 'Interoperabilitas',
         dosen: 'Dosen Interoperabilitas',
         sks: 3,
-        semester: 'Ganjil 2026',
       ),
     ];
 
@@ -280,13 +287,12 @@ class AppDatabase {
         'mata_kuliah',
         columns: ['id'],
         where:
-            'kode_mata_kuliah = ? AND nama_mata_kuliah = ? AND nama_dosen = ? AND sks = ? AND semester = ?',
+            "kode_mata_kuliah = ? AND nama_mata_kuliah = ? AND nama_dosen = ? AND sks = ? AND semester IN ('', 'Ganjil 2026')",
         whereArgs: [
           seed.kode,
           seed.nama,
           seed.dosen,
           seed.sks,
-          seed.semester,
         ],
       );
 
