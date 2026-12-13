@@ -11,8 +11,6 @@ import '../../../models/tugas.dart';
 import '../../../viewmodels/tugas_viewmodel.dart';
 import '../../tasks/screens/detail_tugas_screen.dart';
 
-/// Halaman Kalender & Agenda Tenggat yang membaca data langsung dari [TugasViewModel]
-/// tanpa mengubah skema database SQLite.
 class KalenderTenggatScreen extends StatefulWidget {
   const KalenderTenggatScreen({super.key});
 
