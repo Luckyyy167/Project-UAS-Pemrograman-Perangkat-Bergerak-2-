@@ -196,12 +196,19 @@ class _HeroMetricItem extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 2),
-        Text(
-          value,
-          style: AppTextStyles.statLarge.copyWith(
-            color: AppColors.onLime,
-            fontSize: 30,
-          ),
+        TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: double.tryParse(value) ?? 0),
+          duration: const Duration(milliseconds: 600),
+          curve: Curves.easeOutCubic,
+          builder: (context, animatedValue, _) {
+            return Text(
+              '${animatedValue.round()}',
+              style: AppTextStyles.statLarge.copyWith(
+                color: AppColors.onLime,
+                fontSize: 30,
+              ),
+            );
+          },
         ),
       ],
     );
@@ -249,12 +256,19 @@ class _MiniMetricCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          Text(
-            value,
-            style: AppTextStyles.progressPercent.copyWith(
-              fontSize: 22,
-              color: AppColors.forest,
-            ),
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: double.tryParse(value) ?? 0),
+            duration: const Duration(milliseconds: 600),
+            curve: Curves.easeOutCubic,
+            builder: (context, animatedValue, _) {
+              return Text(
+                '${animatedValue.round()}',
+                style: AppTextStyles.progressPercent.copyWith(
+                  fontSize: 22,
+                  color: AppColors.forest,
+                ),
+              );
+            },
           ),
         ],
       ),
@@ -278,17 +292,24 @@ class _CompletionRingGauge extends StatelessWidget {
     return SizedBox(
       width: 84,
       height: 84,
-      child: CustomPaint(
-        painter: _RingGaugePainter(progress: progress),
-        child: Center(
-          child: Text(
-            label,
-            style: AppTextStyles.progressPercent.copyWith(
-              fontSize: 20,
-              color: AppColors.onLime,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: progress),
+        duration: const Duration(milliseconds: 600),
+        curve: Curves.easeOutCubic,
+        builder: (context, animatedProgress, _) {
+          return CustomPaint(
+            painter: _RingGaugePainter(progress: animatedProgress),
+            child: Center(
+              child: Text(
+                '${(animatedProgress * 100).round()}%',
+                style: AppTextStyles.progressPercent.copyWith(
+                  fontSize: 20,
+                  color: AppColors.onLime,
+                ),
+              ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
