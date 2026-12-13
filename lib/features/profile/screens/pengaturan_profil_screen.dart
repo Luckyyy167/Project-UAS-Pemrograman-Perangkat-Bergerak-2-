@@ -162,7 +162,7 @@ class _PengaturanProfilScreenState extends State<PengaturanProfilScreen> {
     final inisial = profil?.inisial ?? 'M';
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           TaskoraHeader(
@@ -187,7 +187,12 @@ class _PengaturanProfilScreenState extends State<PengaturanProfilScreen> {
           ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+              padding: EdgeInsets.fromLTRB(
+                20,
+                20,
+                20,
+                MediaQuery.of(context).padding.bottom + 116,
+              ),
               children: [
                 if (vm.isLoading && profil == null)
                   const Padding(

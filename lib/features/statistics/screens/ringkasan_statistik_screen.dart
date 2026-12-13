@@ -128,7 +128,7 @@ class _RingkasanStatistikScreenState extends State<RingkasanStatistikScreen> {
     final rentangLabel = _formatRentangPeriode(bulanan);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           TaskoraHeader(
@@ -157,7 +157,12 @@ class _RingkasanStatistikScreenState extends State<RingkasanStatistikScreen> {
               onRefresh: _refreshAll,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  18,
+                  20,
+                  MediaQuery.of(context).padding.bottom + 116,
+                ),
                 children: [
                   if (tugasVM.isLoading && ringkasan.total == 0)
                     const Padding(

@@ -155,7 +155,7 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
         tugasVM.filterStatus != FilterStatusTugas.semua;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           TaskoraHeader(
@@ -188,7 +188,12 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
               },
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 96),
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  16,
+                  20,
+                  MediaQuery.of(context).padding.bottom + 116,
+                ),
                 children: [
                   TextField(
                     controller: _searchController,
@@ -452,7 +457,7 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
               selected: vm.filterStatus == opsi[i].$1,
               showCheckmark: false,
               selectedColor: AppColors.forest,
-              backgroundColor: AppColors.surface,
+              backgroundColor: Colors.white.withValues(alpha: 0.62),
               labelStyle: AppTextStyles.chipLabel.copyWith(
                 color: vm.filterStatus == opsi[i].$1
                     ? AppColors.onForest

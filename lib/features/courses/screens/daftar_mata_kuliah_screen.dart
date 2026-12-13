@@ -173,7 +173,7 @@ class _DaftarMataKuliahScreenState extends State<DaftarMataKuliahScreen> {
         : ((totalSelesai / totalTugas) * 100).round();
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           TaskoraHeader(
@@ -206,7 +206,12 @@ class _DaftarMataKuliahScreenState extends State<DaftarMataKuliahScreen> {
               },
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 96),
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  18,
+                  20,
+                  MediaQuery.of(context).padding.bottom + 116,
+                ),
                 children: [
                   if (mkVM.isLoading && items.isEmpty)
                     const Padding(
