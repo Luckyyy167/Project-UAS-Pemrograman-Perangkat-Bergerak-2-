@@ -6,7 +6,7 @@ import '../theme/app_theme.dart';
 
 /// Kartu reusable standar Taskora dengan sudut 16 px, padding 16 px,
 /// latar putih, dan bayangan lembut.
-class AppCard extends StatelessWidget {
+class AppCard extends StatefulWidget {
   final Widget child;
 
   /// Margin luar kartu.
@@ -43,38 +43,60 @@ class AppCard extends StatelessWidget {
   });
 
   @override
+  State<AppCard> createState() => _AppCardState();
+}
+
+class _AppCardState extends State<AppCard> {
+  bool _pressed = false;
+  bool _hovered = false;
+
+  @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(borderRadius);
-    final isLime = color == AppColors.lime;
-    final isSurface = color == AppColors.surface;
+    final radius = BorderRadius.circular(widget.borderRadius);
+    final isLime = widget.color == AppColors.lime;
+    final isSurface = widget.color == AppColors.surface;
+    final interactive = widget.onTap != null;
 
-    Widget content = Padding(padding: padding, child: child);
+    Widget content = Padding(padding: widget.padding, child: widget.child);
 
-    if (onTap != null) {
+    if (interactive) {
       content = Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: onTap,
+          onTap: widget.onTap,
+          onHighlightChanged: (v) => setState(() => _pressed = v),
+          onHover: (v) => setState(() => _hovered = v),
           borderRadius: radius,
           child: content,
         ),
       );
     }
 
-    final glass = LiquidGlassContainer(
-      borderRadius: borderRadius,
-      blurSigma: 2.0,
-      tintColor: isSurface ? Colors.white : color,
+    Widget glass = LiquidGlassContainer(
+      borderRadius: widget.borderRadius,
+      blurSigma: 4.0,
+      tintColor: isSurface ? Colors.white : widget.color,
       fillAlphaTop: isLime ? 0.78 : 0.68,
       fillAlphaBottom: isLime ? 0.56 : 0.46,
       useBackdropFilter: isLime,
-      showShadow: elevation > 0,
+      showShadow: widget.elevation > 0,
+      enableShimmer: isLime,
+      isHighlighted: _pressed || _hovered,
       child: content,
     );
 
-    if (margin != null) {
+    if (interactive) {
+      glass = AnimatedScale(
+        scale: _pressed ? 0.96 : 1.0,
+        duration: const Duration(milliseconds: 150),
+        curve: Curves.easeOutBack,
+        child: glass,
+      );
+    }
+
+    if (widget.margin != null) {
       return Padding(
-        padding: margin!,
+        padding: widget.margin!,
         child: RepaintBoundary(child: glass),
       );
     }
