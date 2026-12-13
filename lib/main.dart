@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
-
+import 'core/services/notifikasi_service.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_text_styles.dart';
 import 'core/theme/app_theme.dart';
@@ -50,10 +50,17 @@ String formatDate(DateTime date) {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
   if (kIsWeb) {
     databaseFactory = databaseFactoryFfiWeb;
   }
-  runApp(const TaskoraApp());
+
+  final notifikasiService = NotifikasiService();
+  await notifikasiService.init();
+
+  runApp(TaskoraApp(
+    notifikasiService: notifikasiService,
+  ));
 }
 
 /// Root widget aplikasi Taskora yang mendaftarkan seluruh ViewModel
@@ -62,7 +69,8 @@ class TaskoraApp extends StatelessWidget {
   final MahasiswaRepository? mahasiswaRepository;
   final MataKuliahRepository? mataKuliahRepository;
   final TugasRepository? tugasRepository;
-  final PengaturanPengingatRepository? pengaturanPengingatRepository;
+  final PengaturanPengingatRepository? pengaturanPengingatRepository;	
+final NotifikasiService? notifikasiService;
 
   const TaskoraApp({
     super.key,
@@ -70,41 +78,46 @@ class TaskoraApp extends StatelessWidget {
     this.mataKuliahRepository,
     this.tugasRepository,
     this.pengaturanPengingatRepository,
+this.notifikasiService,
   });
 
   @override
   Widget build(BuildContext context) {
-    return MultiProvider(
-      providers: [
-        ChangeNotifierProvider(
-          create: (_) => MahasiswaViewModel(
-            repository: mahasiswaRepository,
-          )..loadProfil(),
-        ),
-        ChangeNotifierProvider(
-          create: (_) => MataKuliahViewModel(
-            repository: mataKuliahRepository,
-          )..loadMataKuliah(),
-        ),
-        ChangeNotifierProvider(
-          create: (_) => TugasViewModel(
-            repository: tugasRepository,
-          )..loadTugas(),
-        ),
-        ChangeNotifierProvider(
-          create: (_) => PengingatViewModel(
-            pengaturanRepository: pengaturanPengingatRepository,
-            tugasRepository: tugasRepository,
-          )..loadPengingat(),
-        ),
-      ],
-      child: MaterialApp(
-        title: 'Taskora',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
-        home: const TaskoraEntryScreen(),
-      ),
-    );
+   
+return MultiProvider(
+  providers: [
+    ChangeNotifierProvider(
+      create: (_) => MahasiswaViewModel(
+        repository: mahasiswaRepository,
+      )..loadProfil(),
+    ),
+    ChangeNotifierProvider(
+      create: (_) => MataKuliahViewModel(
+        repository: mataKuliahRepository,
+      )..loadMataKuliah(),
+    ),
+    ChangeNotifierProvider(
+      create: (_) => TugasViewModel(
+        repository: tugasRepository,
+        notifikasiService: notifikasiService,
+      )..loadTugas(),
+    ),
+    ChangeNotifierProvider(
+      create: (_) => PengingatViewModel(
+        pengaturanRepository: pengaturanPengingatRepository,
+        tugasRepository: tugasRepository,
+        notifikasiService: notifikasiService,
+      )..loadPengingat(),
+    ),
+  ],
+  child: MaterialApp(
+    title: 'Taskora',
+    debugShowCheckedModeBanner: false,
+    theme: AppTheme.light,
+    home: const TaskoraEntryScreen(),
+  ),
+);
+
   }
 }
 
