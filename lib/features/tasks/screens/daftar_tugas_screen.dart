@@ -360,11 +360,14 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        heroTag: 'fab_daftar_tugas',
-        onPressed: _bukaTambahTugas,
-        tooltip: 'Tambah Tugas',
-        child: const Icon(Icons.add_rounded, size: 28),
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(bottom: 76),
+        child: FloatingActionButton(
+          heroTag: 'fab_daftar_tugas',
+          onPressed: _bukaTambahTugas,
+          tooltip: 'Tambah Tugas',
+          child: const Icon(Icons.add_rounded, size: 28),
+        ),
       ),
       bottomNavigationBar: widget.showBottomNavigation
           ? TaskoraBottomNavigation(

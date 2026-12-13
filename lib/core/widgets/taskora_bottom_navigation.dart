@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../views/widgets/liquid_glass_container.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
-import '../theme/app_theme.dart';
 
 /// Item tab pada [TaskoraBottomNavigation].
 class TaskoraNavItem {
@@ -19,7 +18,7 @@ class TaskoraNavItem {
 }
 
 /// Navigasi bawah reusable dengan lima tab resmi Taskora.
-class TaskoraBottomNavigation extends StatelessWidget {
+class TaskoraBottomNavigation extends StatefulWidget {
   final int selectedIndex;
   final ValueChanged<int> onTap;
 
@@ -63,7 +62,18 @@ class TaskoraBottomNavigation extends StatelessWidget {
   });
 
   @override
+  State<TaskoraBottomNavigation> createState() =>
+      _TaskoraBottomNavigationState();
+}
+
+class _TaskoraBottomNavigationState extends State<TaskoraBottomNavigation> {
+  int? _hoveredIndex;
+
+  @override
   Widget build(BuildContext context) {
+    final items = widget.items;
+    final selectedIndex = widget.selectedIndex;
+
     return SafeArea(
       top: false,
       child: Padding(
@@ -78,28 +88,30 @@ class TaskoraBottomNavigation extends StatelessWidget {
             child: Stack(
               children: [
                 if (items.isNotEmpty)
-                  Positioned.fill(
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: 32,
                     child: AnimatedAlign(
-                      duration: const Duration(milliseconds: 250),
-                      curve: Curves.fastOutSlowIn,
+                      duration: const Duration(milliseconds: 180),
+                      curve: Curves.easeOutCubic,
                       alignment: Alignment(
                         items.length <= 1
                             ? 0.0
                             : -1.0 + (2.0 * selectedIndex / (items.length - 1)),
-                        -0.65,
+                        0.0,
                       ),
                       child: FractionallySizedBox(
                         widthFactor: 1 / items.length,
                         child: Center(
                           child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 250),
-                            width: 49,
-                            height: 31,
+                            duration: const Duration(milliseconds: 180),
+                            width: 56,
+                            height: 32,
                             decoration: BoxDecoration(
                               color: AppColors.lime,
-                              borderRadius: BorderRadius.circular(
-                                AppTheme.pillRadius,
-                              ),
+                              borderRadius: BorderRadius.circular(16),
                             ),
                           ),
                         ),
@@ -110,50 +122,92 @@ class TaskoraBottomNavigation extends StatelessWidget {
                   children: List.generate(items.length, (index) {
                     final item = items[index];
                     final isSelected = index == selectedIndex;
+                    final isHovered = _hoveredIndex == index && !isSelected;
 
                     return Expanded(
-                      child: Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          onTap: () => onTap(index),
-                          borderRadius: BorderRadius.circular(14),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 50),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 5,
-                                  ),
-                                  child: Icon(
-                                    isSelected ? item.activeIcon : item.icon,
-                                    size: 21,
-                                    color: isSelected
-                                        ? AppColors.onLime
-                                        : AppColors.textSecondary,
-                                  ),
+                      child: MouseRegion(
+                        cursor: SystemMouseCursors.click,
+                        onEnter: (_) => setState(() => _hoveredIndex = index),
+                        onExit: (_) {
+                          if (_hoveredIndex == index) {
+                            setState(() => _hoveredIndex = null);
+                          }
+                        },
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: () => widget.onTap(index),
+                            borderRadius: BorderRadius.circular(14),
+                            splashFactory: NoSplash.splashFactory,
+                            splashColor: Colors.transparent,
+                            highlightColor: Colors.transparent,
+                            hoverColor: Colors.transparent,
+                            focusColor: Colors.transparent,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: 50),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 80),
+                                curve: Curves.easeOutQuart,
+                                transformAlignment: Alignment.center,
+                                transform: Matrix4.translationValues(
+                                  0,
+                                  isHovered ? -2 : 0,
+                                  0,
                                 ),
-                                const SizedBox(height: 3),
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    item.label,
-                                    maxLines: 1,
-                                    style: AppTextStyles.statusLabel.copyWith(
-                                      fontSize: 11.5,
-                                      fontWeight: isSelected
-                                          ? FontWeight.w700
-                                          : FontWeight.w500,
-                                      color: isSelected
-                                          ? AppColors.forest
-                                          : AppColors.textSecondary,
+                                decoration: BoxDecoration(
+                                  color: isHovered
+                                      ? Colors.white.withValues(alpha: 0.20)
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(16),
+                                  boxShadow: isHovered
+                                      ? [
+                                          BoxShadow(
+                                            color: const Color(0xFF0F172A)
+                                                .withValues(alpha: 0.08),
+                                            blurRadius: 14,
+                                            offset: const Offset(0, 5),
+                                          ),
+                                        ]
+                                      : const [],
+                                ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  mainAxisAlignment: MainAxisAlignment.start,
+                                  children: [
+                                    SizedBox(
+                                      height: 32,
+                                      child: Center(
+                                        child: Icon(
+                                          isSelected
+                                              ? item.activeIcon
+                                              : item.icon,
+                                          size: 22,
+                                          color: isSelected
+                                              ? AppColors.onLime
+                                              : AppColors.textSecondary,
+                                        ),
+                                      ),
                                     ),
-                                  ),
+                                    const SizedBox(height: 4),
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        item.label,
+                                        maxLines: 1,
+                                        style: AppTextStyles.statusLabel.copyWith(
+                                          fontSize: 11.5,
+                                          fontWeight: isSelected
+                                              ? FontWeight.w700
+                                              : FontWeight.w500,
+                                          color: isSelected
+                                              ? AppColors.forest
+                                              : AppColors.textSecondary,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ],
+                              ),
                             ),
                           ),
                         ),

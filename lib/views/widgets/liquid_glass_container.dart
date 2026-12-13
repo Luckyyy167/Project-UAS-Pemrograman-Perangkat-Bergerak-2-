@@ -66,23 +66,40 @@ class _LiquidGlassContainerState extends State<LiquidGlassContainer>
     final radius =
         widget.customBorderRadius ?? BorderRadius.circular(widget.borderRadius);
 
-    return Container(
+    final isLime = widget.tintColor == const Color(0xFFA7F34D) ||
+        widget.tintColor == const Color(0xFFB4F84A) ||
+        widget.tintColor == const Color(0xFFD2F55C) ||
+        (widget.tintColor.g > 0.7 && widget.tintColor.b < 0.6);
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 80),
+      curve: Curves.easeOutQuart,
       width: widget.width,
       height: widget.height,
       decoration: BoxDecoration(
         borderRadius: radius,
         boxShadow: widget.showShadow
             ? [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.18),
-                  blurRadius: 24,
-                  offset: const Offset(0, 10),
-                ),
-                BoxShadow(
-                  color: const Color(0xFF38BDF8).withValues(alpha: 0.06),
-                  blurRadius: 12,
-                  offset: const Offset(-2, -2),
-                ),
+                if (widget.isHighlighted && isLime)
+                  BoxShadow(
+                    color: const Color(0xFF84CC16).withValues(alpha: 0.38),
+                    blurRadius: 18,
+                    spreadRadius: 1,
+                    offset: const Offset(0, 6),
+                  )
+                else if (widget.isHighlighted)
+                  BoxShadow(
+                    color: const Color(0xFF0F172A).withValues(alpha: 0.08),
+                    blurRadius: 14,
+                    spreadRadius: 0,
+                    offset: const Offset(0, 5),
+                  )
+                else
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.04),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
               ]
             : null,
       ),
@@ -153,6 +170,24 @@ class _LiquidGlassContainerState extends State<LiquidGlassContainer>
                 child: widget.child,
               ),
             ),
+            if (widget.isHighlighted)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: radius,
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Colors.white.withValues(alpha: 0.18),
+                          Colors.white.withValues(alpha: 0.04),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             if (_shimmerController != null)
               Positioned.fill(
                 child: IgnorePointer(
@@ -235,8 +270,8 @@ class _LiquidGlassRimPainter extends CustomPainter {
     // Border tepi mengilap 1px.
     final rimPaint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = highlighted ? 1.4 : 1.0
-      ..color = Colors.white.withValues(alpha: highlighted ? 0.92 : 0.65);
+      ..strokeWidth = highlighted ? 1.3 : 1.0
+      ..color = Colors.white.withValues(alpha: highlighted ? 0.90 : 0.40);
 
     canvas.drawRRect(rrect, rimPaint);
 

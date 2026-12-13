@@ -65,7 +65,11 @@ class _AppCardState extends State<AppCard> {
         child: InkWell(
           onTap: widget.onTap,
           onHighlightChanged: (v) => setState(() => _pressed = v),
-          onHover: (v) => setState(() => _hovered = v),
+          splashFactory: NoSplash.splashFactory,
+          splashColor: Colors.transparent,
+          highlightColor: Colors.transparent,
+          hoverColor: Colors.transparent,
+          focusColor: Colors.transparent,
           borderRadius: radius,
           child: content,
         ),
@@ -78,7 +82,7 @@ class _AppCardState extends State<AppCard> {
       tintColor: isSurface ? Colors.white : widget.color,
       fillAlphaTop: isLime ? 0.78 : 0.68,
       fillAlphaBottom: isLime ? 0.56 : 0.46,
-      useBackdropFilter: isLime,
+      useBackdropFilter: isLime && !interactive,
       showShadow: widget.elevation > 0,
       enableShimmer: isLime,
       isHighlighted: _pressed || _hovered,
@@ -86,11 +90,27 @@ class _AppCardState extends State<AppCard> {
     );
 
     if (interactive) {
-      glass = AnimatedScale(
-        scale: _pressed ? 0.96 : 1.0,
-        duration: const Duration(milliseconds: 150),
-        curve: Curves.easeOutBack,
-        child: glass,
+      final scale = _pressed
+          ? 0.97
+          : _hovered
+              ? 1.015
+              : 1.0;
+      final dy = _hovered && !_pressed ? -2.0 : 0.0;
+      final duration = Duration(milliseconds: _pressed ? 50 : 80);
+
+      glass = MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: AnimatedContainer(
+          duration: duration,
+          curve: Curves.easeOutQuart,
+          transformAlignment: Alignment.center,
+          transform: Matrix4.identity()
+            ..translateByDouble(0.0, dy, 0.0, 1.0)
+            ..scaleByDouble(scale, scale, 1.0, 1.0),
+          child: glass,
+        ),
       );
     }
 

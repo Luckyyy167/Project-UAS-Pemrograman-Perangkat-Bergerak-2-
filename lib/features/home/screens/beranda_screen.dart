@@ -208,26 +208,29 @@ class _BerandaScreenState extends State<BerandaScreen> {
         ],
       ),
       floatingActionButton: widget.onAddTaskTap != null
-          ? Tooltip(
-              message: 'Tambah Tugas',
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: widget.onAddTaskTap,
-                  child: const LiquidGlassContainer(
-                    width: 60,
-                    height: 60,
-                    borderRadius: 30,
-                    tintColor: AppColors.lime,
-                    fillAlphaTop: 0.88,
-                    fillAlphaBottom: 0.66,
-                    blurSigma: 4.0,
-                    child: Center(
-                      child: Icon(
-                        Icons.add_rounded,
-                        size: 28,
-                        color: AppColors.onLime,
+          ? Padding(
+              padding: const EdgeInsets.only(bottom: 76),
+              child: Tooltip(
+                message: 'Tambah Tugas',
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: widget.onAddTaskTap,
+                    child: const LiquidGlassContainer(
+                      width: 60,
+                      height: 60,
+                      borderRadius: 30,
+                      tintColor: AppColors.lime,
+                      fillAlphaTop: 0.88,
+                      fillAlphaBottom: 0.66,
+                      blurSigma: 4.0,
+                      child: Center(
+                        child: Icon(
+                          Icons.add_rounded,
+                          size: 28,
+                          color: AppColors.onLime,
+                        ),
                       ),
                     ),
                   ),

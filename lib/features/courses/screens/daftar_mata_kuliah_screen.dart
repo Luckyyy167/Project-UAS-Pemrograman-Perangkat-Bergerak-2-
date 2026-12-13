@@ -348,11 +348,14 @@ class _DaftarMataKuliahScreenState extends State<DaftarMataKuliahScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        heroTag: 'fab_daftar_mata_kuliah',
-        onPressed: () => _bukaTambahMataKuliah(),
-        tooltip: 'Tambah Mata Kuliah',
-        child: const Icon(Icons.add_rounded, size: 28),
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(bottom: 76),
+        child: FloatingActionButton(
+          heroTag: 'fab_daftar_mata_kuliah',
+          onPressed: () => _bukaTambahMataKuliah(),
+          tooltip: 'Tambah Mata Kuliah',
+          child: const Icon(Icons.add_rounded, size: 28),
+        ),
       ),
       bottomNavigationBar: widget.showBottomNavigation
           ? TaskoraBottomNavigation(
