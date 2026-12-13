@@ -70,74 +70,98 @@ class TaskoraBottomNavigation extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: LiquidGlassContainer(
           borderRadius: 32,
-          blurSigma: 2.0,
+          blurSigma: 4.0,
           fillAlphaTop: 0.72,
           fillAlphaBottom: 0.54,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-            child: Row(
-              children: List.generate(items.length, (index) {
-                final item = items[index];
-                final isSelected = index == selectedIndex;
-
-                return Expanded(
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: () => onTap(index),
-                      borderRadius: BorderRadius.circular(14),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: 50),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            AnimatedContainer(
-                              duration: const Duration(milliseconds: 180),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isSelected
-                                    ? AppColors.lime
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(
-                                  AppTheme.pillRadius,
-                                ),
-                              ),
-                              child: Icon(
-                                isSelected ? item.activeIcon : item.icon,
-                                size: 21,
-                                color: isSelected
-                                    ? AppColors.onLime
-                                    : AppColors.textSecondary,
+            child: Stack(
+              children: [
+                if (items.isNotEmpty)
+                  Positioned.fill(
+                    child: AnimatedAlign(
+                      duration: const Duration(milliseconds: 250),
+                      curve: Curves.fastOutSlowIn,
+                      alignment: Alignment(
+                        items.length <= 1
+                            ? 0.0
+                            : -1.0 + (2.0 * selectedIndex / (items.length - 1)),
+                        -0.65,
+                      ),
+                      child: FractionallySizedBox(
+                        widthFactor: 1 / items.length,
+                        child: Center(
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 250),
+                            width: 49,
+                            height: 31,
+                            decoration: BoxDecoration(
+                              color: AppColors.lime,
+                              borderRadius: BorderRadius.circular(
+                                AppTheme.pillRadius,
                               ),
                             ),
-                            const SizedBox(height: 3),
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                item.label,
-                                maxLines: 1,
-                                style: AppTextStyles.statusLabel.copyWith(
-                                  fontSize: 11.5,
-                                  fontWeight: isSelected
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                  color: isSelected
-                                      ? AppColors.forest
-                                      : AppColors.textSecondary,
-                                ),
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
                   ),
-                );
-              }),
+                Row(
+                  children: List.generate(items.length, (index) {
+                    final item = items[index];
+                    final isSelected = index == selectedIndex;
+
+                    return Expanded(
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: () => onTap(index),
+                          borderRadius: BorderRadius.circular(14),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 50),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 5,
+                                  ),
+                                  child: Icon(
+                                    isSelected ? item.activeIcon : item.icon,
+                                    size: 21,
+                                    color: isSelected
+                                        ? AppColors.onLime
+                                        : AppColors.textSecondary,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    item.label,
+                                    maxLines: 1,
+                                    style: AppTextStyles.statusLabel.copyWith(
+                                      fontSize: 11.5,
+                                      fontWeight: isSelected
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                      color: isSelected
+                                          ? AppColors.forest
+                                          : AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                ),
+              ],
             ),
           ),
         ),

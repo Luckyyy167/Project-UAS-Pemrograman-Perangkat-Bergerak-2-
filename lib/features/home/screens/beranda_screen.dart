@@ -222,7 +222,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
                     tintColor: AppColors.lime,
                     fillAlphaTop: 0.88,
                     fillAlphaBottom: 0.66,
-                    blurSigma: 2.0,
+                    blurSigma: 4.0,
                     child: Center(
                       child: Icon(
                         Icons.add_rounded,

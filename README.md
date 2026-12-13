@@ -28,7 +28,8 @@ menentukan tenggat dan status pengerjaan, serta melihat tugas berdasarkan mata k
   Jobdesk:
 - Mengembangkan model, repository (`JOIN`, filter, pencarian, ringkasan), dan `TugasViewModel` (`refreshSilently`)
 - Mengimplementasikan aturan tugas terlambat (_overdue_) dan `DateFormatter`
-- Membangun tampilan _Apple Liquid Glass UI_ (`LiquidGlassContainer`, komponen bersama, *floating pill* navigasi bawah, dan latar gedung kampus pada halaman onboarding serta 5 tab utama Taskora)
+- Membangun tampilan _Apple Liquid Glass UI_ (`LiquidGlassContainer`, `AmbientGlassBackground`, komponen bersama, dan *floating pill* navigasi bawah pada halaman onboarding, 5 tab utama, serta Kalender Tenggat)
+- Menambahkan animasi interaktif & *micro-interactions* (pergerakan *ambient orbs*, *shimmer* kartu hero, *spring press* `AppCard`, *sliding pill* navigasi bawah, animasi counter & progres lingkaran, serta transisi halus antar tab dan halaman modal)
 - Membangun fitur **Kalender Tenggat** (`KalenderTenggatScreen`) yang terintegrasi dari header Daftar Tugas
 - Mengaktifkan dukungan SQLite untuk browser Web (`sqflite_common_ffi_web`)
 - Menulis unit test logika, repository (`sqflite_common_ffi`), dan ViewModel
