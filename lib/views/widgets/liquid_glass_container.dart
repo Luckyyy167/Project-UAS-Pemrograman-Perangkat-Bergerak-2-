@@ -71,7 +71,7 @@ class LiquidGlassContainer extends StatelessWidget {
                   child: const SizedBox.expand(),
                 ),
               ),
-              // Distorsi pembiasan lensa optik di sepanjang tepian kaca.
+              // Efek refraksi ringan di tepian kaca.
               Positioned.fill(
                 child: LayoutBuilder(
                   builder: (context, constraints) {
@@ -164,7 +164,7 @@ class _LiquidGlassRimPainter extends CustomPainter {
     final rect = Offset.zero & size;
     final rrect = borderRadius.toRRect(rect.deflate(0.6));
 
-    // Pembiasan warna halus (cyan & emas hangat) di sepanjang tepian kaca (1px).
+    // Border tepi dengan gradasi warna tipis.
     final rimPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.0
@@ -182,7 +182,7 @@ class _LiquidGlassRimPainter extends CustomPainter {
 
     canvas.drawRRect(rrect, rimPaint);
 
-    // Kilau putih tajam di tepi dalam kiri atas dan kanan bawah (efek kaca cembung 3D).
+    // Highlight putih di tepi dalam kiri atas & kanan bawah.
     final innerRect = rect.deflate(2.0);
     final innerRRect = borderRadius.toRRect(innerRect);
 

@@ -26,9 +26,11 @@ menentukan tenggat dan status pengerjaan, serta melihat tugas berdasarkan mata k
 
 - [ Candia Purwa | 362558302001 ]
   Jobdesk:
-- Mengembangkan model, repository (`JOIN`, filter, pencarian, ringkasan), dan `TugasViewModel`
+- Mengembangkan model, repository (`JOIN`, filter, pencarian, ringkasan), dan `TugasViewModel` (`refreshSilently`)
 - Mengimplementasikan aturan tugas terlambat (_overdue_) dan `DateFormatter`
-- Membangun antarmuka dashboard Tugas (_Liquid Glass UI_)
+- Membangun tampilan _Apple Liquid Glass UI_ (`LiquidGlassContainer`, komponen bersama, *floating pill* navigasi bawah, dan latar gedung kampus pada halaman onboarding serta 5 tab utama Taskora)
+- Membangun fitur **Kalender Tenggat** (`KalenderTenggatScreen`) yang terintegrasi dari header Daftar Tugas
+- Mengaktifkan dukungan SQLite untuk browser Web (`sqflite_common_ffi_web`)
 - Menulis unit test logika, repository (`sqflite_common_ffi`), dan ViewModel
 
 - [ Freza M Akbar Azizi | 362558302076 ]

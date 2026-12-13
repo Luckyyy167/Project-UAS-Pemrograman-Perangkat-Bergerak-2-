@@ -18,6 +18,7 @@ import '../../../repositories/tugas_repository.dart';
 import '../../../viewmodels/mata_kuliah_viewmodel.dart';
 import '../../../viewmodels/pengingat_viewmodel.dart';
 import '../../../viewmodels/tugas_viewmodel.dart';
+import '../../calendar/screens/kalender_tenggat_screen.dart';
 import 'detail_tugas_screen.dart';
 import 'tambah_tugas_screen.dart';
 
@@ -172,6 +173,20 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
                 Icons.assignment_outlined,
                 color: AppColors.onLime,
                 size: 22,
+              ),
+            ),
+            trailing: IconButton(
+              tooltip: 'Kalender Tenggat',
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const KalenderTenggatScreen(),
+                  ),
+                );
+              },
+              icon: const Icon(
+                Icons.calendar_month_rounded,
+                color: AppColors.onForest,
               ),
             ),
             onNotificationTap: widget.onNotificationTap,
