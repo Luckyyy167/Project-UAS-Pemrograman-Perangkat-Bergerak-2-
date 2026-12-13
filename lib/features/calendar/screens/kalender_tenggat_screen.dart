@@ -9,6 +9,7 @@ import '../../../core/widgets/status_badge.dart';
 import '../../../core/widgets/taskora_header.dart';
 import '../../../models/tugas.dart';
 import '../../../viewmodels/tugas_viewmodel.dart';
+import '../../../views/widgets/liquid_glass_container.dart';
 import '../../tasks/screens/detail_tugas_screen.dart';
 
 class KalenderTenggatScreen extends StatefulWidget {
@@ -91,12 +92,8 @@ class _KalenderTenggatScreenState extends State<KalenderTenggatScreen> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          Positioned.fill(
-            child: Image.asset(
-              'assets/images/campus_bg.jpg',
-              fit: BoxFit.cover,
-              alignment: Alignment.center,
-            ),
+          const Positioned.fill(
+            child: AmbientGlassBackground(),
           ),
           Column(
             children: [

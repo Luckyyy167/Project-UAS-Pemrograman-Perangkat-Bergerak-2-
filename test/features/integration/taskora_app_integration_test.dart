@@ -1,3 +1,4 @@
+import 'package:project_uas_kelompok_2/views/widgets/liquid_glass_container.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:project_uas_kelompok_2/core/widgets/taskora_bottom_navigation.dart';
@@ -186,6 +187,9 @@ class _FakeTugasRepo extends TugasRepository {
 }
 
 void main() {
+  setUpAll(() {
+    AmbientGlassBackground.enableLoop = false;
+  });
   testWidgets(
     'Alur integrasi TaskoraApp dari Login ke seluruh tab dan Notifikasi pada 393x852',
     (tester) async {

@@ -115,12 +115,8 @@ class _LoginScreenState extends State<LoginScreen> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          Positioned.fill(
-            child: Image.asset(
-              'assets/images/campus_bg.jpg',
-              fit: BoxFit.cover,
-              alignment: Alignment.center,
-            ),
+          const Positioned.fill(
+            child: AmbientGlassBackground(),
           ),
           SafeArea(
             child: LayoutBuilder(
@@ -147,7 +143,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           children: [
                             LiquidGlassContainer(
                               borderRadius: 24,
-                              blurSigma: 2.0,
+                              blurSigma: 4.0,
                               fillAlphaTop: 0.50,
                               fillAlphaBottom: 0.28,
                               padding: const EdgeInsets.symmetric(
@@ -191,7 +187,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             const SizedBox(height: 20),
                             LiquidGlassContainer(
                               borderRadius: 28,
-                              blurSigma: 2.0,
+                              blurSigma: 4.0,
                               fillAlphaTop: 0.44,
                               fillAlphaBottom: 0.22,
                               padding: const EdgeInsets.all(20),
@@ -276,7 +272,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             const SizedBox(height: 20),
                             LiquidGlassContainer(
                               borderRadius: 18,
-                              blurSigma: 2.0,
+                              blurSigma: 4.0,
                               tintColor: AppColors.lime,
                               fillAlphaTop: 0.88,
                               fillAlphaBottom: 0.64,

@@ -29,6 +29,7 @@ import 'viewmodels/mahasiswa_viewmodel.dart';
 import 'viewmodels/mata_kuliah_viewmodel.dart';
 import 'viewmodels/pengingat_viewmodel.dart';
 import 'viewmodels/tugas_viewmodel.dart';
+import 'views/widgets/liquid_glass_container.dart';
 
 String formatDate(DateTime date) {
   const months = [
@@ -180,11 +181,30 @@ class _TaskoraShellState extends State<TaskoraShell> {
     });
   }
 
+  Route<T> _smoothRoute<T>(Widget page) {
+    return PageRouteBuilder<T>(
+      transitionDuration: const Duration(milliseconds: 220),
+      reverseTransitionDuration: const Duration(milliseconds: 180),
+      pageBuilder: (_, _, _) => page,
+      transitionsBuilder: (_, animation, _, child) {
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+        );
+        return FadeTransition(
+          opacity: curved,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.96, end: 1.0).animate(curved),
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _bukaNotifikasi() async {
     await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => const NotifikasiPengingatScreen(),
-      ),
+      _smoothRoute(const NotifikasiPengingatScreen()),
     );
     if (!mounted) return;
     await context.read<PengingatViewModel>().loadPengingat();
@@ -192,9 +212,7 @@ class _TaskoraShellState extends State<TaskoraShell> {
 
   Future<void> _bukaTambahTugas() async {
     final created = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => const TambahTugasScreen(),
-      ),
+      _smoothRoute(const TambahTugasScreen()),
     );
     if (created == true && mounted) {
       await Future.wait([
@@ -207,9 +225,7 @@ class _TaskoraShellState extends State<TaskoraShell> {
 
   Future<void> _bukaTambahMataKuliah() async {
     final created = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => const TambahMataKuliahScreen(),
-      ),
+      _smoothRoute(const TambahMataKuliahScreen()),
     );
     if (created == true && mounted) {
       await Future.wait([
@@ -221,9 +237,7 @@ class _TaskoraShellState extends State<TaskoraShell> {
 
   Future<void> _bukaDetailTugas(Tugas tugas) async {
     final changed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => DetailTugasScreen(tugas: tugas),
-      ),
+      _smoothRoute(DetailTugasScreen(tugas: tugas)),
     );
     if (changed == true && mounted) {
       await Future.wait([
@@ -278,16 +292,16 @@ class _TaskoraShellState extends State<TaskoraShell> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          Positioned.fill(
-            child: Image.asset(
-              'assets/images/campus_bg.jpg',
-              fit: BoxFit.cover,
-              alignment: Alignment.center,
-            ),
+          const Positioned.fill(
+            child: AmbientGlassBackground(),
           ),
-          IndexedStack(
-            index: _selectedIndex,
-            children: pages,
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            switchInCurve: Curves.easeOutCubic,
+            child: KeyedSubtree(
+              key: ValueKey(_selectedIndex),
+              child: pages[_selectedIndex],
+            ),
           ),
         ],
       ),
