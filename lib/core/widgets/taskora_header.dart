@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../views/widgets/liquid_glass_container.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 
@@ -40,12 +41,15 @@ class TaskoraHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return LiquidGlassContainer(
       width: double.infinity,
-      decoration: const BoxDecoration(
-        color: AppColors.forest,
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
+      customBorderRadius: const BorderRadius.vertical(
+        bottom: Radius.circular(24),
       ),
+      tintColor: AppColors.forest,
+      fillAlphaTop: 0.72,
+      fillAlphaBottom: 0.54,
+      blurSigma: 2.0,
       child: SafeArea(
         bottom: false,
         child: Padding(

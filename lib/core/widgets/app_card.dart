@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../views/widgets/liquid_glass_container.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 
@@ -44,7 +45,8 @@ class AppCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(borderRadius);
-    final boxShadow = elevation > 0 ? AppColors.cardShadow : null;
+    final isLime = color == AppColors.lime;
+    final isSurface = color == AppColors.surface;
 
     Widget content = Padding(padding: padding, child: child);
 
@@ -59,18 +61,24 @@ class AppCard extends StatelessWidget {
       );
     }
 
-    return Container(
-      margin: margin,
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: radius,
-        border: Border.all(color: borderColor),
-        boxShadow: boxShadow,
-      ),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: content,
-      ),
+    final glass = LiquidGlassContainer(
+      borderRadius: borderRadius,
+      blurSigma: 2.0,
+      tintColor: isSurface ? Colors.white : color,
+      fillAlphaTop: isLime ? 0.78 : 0.68,
+      fillAlphaBottom: isLime ? 0.56 : 0.46,
+      useBackdropFilter: isLime,
+      showShadow: elevation > 0,
+      child: content,
     );
+
+    if (margin != null) {
+      return Padding(
+        padding: margin!,
+        child: RepaintBoundary(child: glass),
+      );
+    }
+
+    return RepaintBoundary(child: glass);
   }
 }

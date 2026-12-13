@@ -36,8 +36,12 @@ class OfflineBanner extends StatelessWidget {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: AppColors.offlineBanner,
+          color: Colors.black.withValues(alpha: 0.24),
           borderRadius: BorderRadius.circular(AppTheme.pillRadius),
+          border: Border.all(
+            color: AppColors.lime.withValues(alpha: 0.55),
+            width: 1,
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -64,8 +68,12 @@ class OfflineBanner extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.offlineBanner,
+        color: Colors.black.withValues(alpha: 0.24),
         borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: AppColors.lime.withValues(alpha: 0.50),
+          width: 1,
+        ),
       ),
       child: Row(
         children: [
