@@ -14,6 +14,7 @@ import '../../../viewmodels/mahasiswa_viewmodel.dart';
 import '../../../viewmodels/mata_kuliah_viewmodel.dart';
 import '../../../viewmodels/pengingat_viewmodel.dart';
 import '../../../viewmodels/tugas_viewmodel.dart';
+import '../../../views/widgets/liquid_glass_container.dart';
 import '../widgets/dashboard_header.dart';
 import '../widgets/dashboard_summary_section.dart';
 import '../widgets/urgent_task_section.dart';
@@ -125,7 +126,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
     final daftarUrgent = _resolveDashboardTasks(tugasVM);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           DashboardHeader(
@@ -139,7 +140,12 @@ class _BerandaScreenState extends State<BerandaScreen> {
               onRefresh: _refreshAll,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 96),
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  18,
+                  20,
+                  MediaQuery.of(context).padding.bottom + 116,
+                ),
                 children: [
                   if (tugasVM.isLoading && tugasVM.ringkasan.total == 0)
                     const Padding(
@@ -202,11 +208,31 @@ class _BerandaScreenState extends State<BerandaScreen> {
         ],
       ),
       floatingActionButton: widget.onAddTaskTap != null
-          ? FloatingActionButton(
-              heroTag: 'fab_beranda',
-              onPressed: widget.onAddTaskTap,
-              tooltip: 'Tambah Tugas',
-              child: const Icon(Icons.add_rounded, size: 28),
+          ? Tooltip(
+              message: 'Tambah Tugas',
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: widget.onAddTaskTap,
+                  child: const LiquidGlassContainer(
+                    width: 60,
+                    height: 60,
+                    borderRadius: 30,
+                    tintColor: AppColors.lime,
+                    fillAlphaTop: 0.88,
+                    fillAlphaBottom: 0.66,
+                    blurSigma: 2.0,
+                    child: Center(
+                      child: Icon(
+                        Icons.add_rounded,
+                        size: 28,
+                        color: AppColors.onLime,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             )
           : null,
       bottomNavigationBar: widget.showBottomNavigation
@@ -236,7 +262,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
               selected: _quickStatusFilter == opsi[i].$1,
               showCheckmark: false,
               selectedColor: AppColors.forest,
-              backgroundColor: AppColors.surface,
+              backgroundColor: Colors.white.withValues(alpha: 0.62),
               labelStyle: AppTextStyles.chipLabel.copyWith(
                 color: _quickStatusFilter == opsi[i].$1
                     ? AppColors.onForest
@@ -245,8 +271,8 @@ class _BerandaScreenState extends State<BerandaScreen> {
               ),
               side: BorderSide(
                 color: _quickStatusFilter == opsi[i].$1
-                    ? AppColors.forest
-                    : AppColors.border,
+                    ? AppColors.lime.withValues(alpha: 0.75)
+                    : Colors.white.withValues(alpha: 0.75),
               ),
               onSelected: (_) {
                 setState(() => _quickStatusFilter = opsi[i].$1);

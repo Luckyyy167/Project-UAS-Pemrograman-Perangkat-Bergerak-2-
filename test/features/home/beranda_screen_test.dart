@@ -291,6 +291,7 @@ void main() {
     expect(find.text('Proyek UAS Flutter'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Proyek UAS Flutter'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Proyek UAS Flutter'));
     expect(tappedTask?.id, 10);
 
