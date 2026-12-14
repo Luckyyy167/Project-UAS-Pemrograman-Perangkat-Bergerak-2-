@@ -1,3 +1,4 @@
+import 'package:project_uas_kelompok_2/views/widgets/liquid_glass_container.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:project_uas_kelompok_2/core/theme/app_theme.dart';
@@ -27,6 +28,9 @@ class _FakeMahasiswaRepository extends MahasiswaRepository {
 }
 
 void main() {
+  setUpAll(() {
+    AmbientGlassBackground.enableLoop = false;
+  });
   testWidgets('LoginScreen memvalidasi form dan menyimpan profil mahasiswa', (
     tester,
   ) async {

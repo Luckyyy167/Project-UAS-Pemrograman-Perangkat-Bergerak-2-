@@ -49,7 +49,7 @@ class TaskoraHeader extends StatelessWidget {
       tintColor: AppColors.forest,
       fillAlphaTop: 0.72,
       fillAlphaBottom: 0.54,
-      blurSigma: 2.0,
+      blurSigma: 4.0,
       child: SafeArea(
         bottom: false,
         child: Padding(
