@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../views/widgets/liquid_glass_container.dart';
+import '../animations/animation_config.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 
@@ -56,6 +57,7 @@ class _AppCardState extends State<AppCard> {
     final isLime = widget.color == AppColors.lime;
     final isSurface = widget.color == AppColors.surface;
     final interactive = widget.onTap != null;
+    final reduceMotion = TaskoraAnimationConfig.shouldReduceMotion(context);
 
     Widget content = Padding(padding: widget.padding, child: widget.child);
 
@@ -64,8 +66,12 @@ class _AppCardState extends State<AppCard> {
         color: Colors.transparent,
         child: InkWell(
           onTap: widget.onTap,
-          onHighlightChanged: (v) => setState(() => _pressed = v),
-          onHover: (v) => setState(() => _hovered = v),
+          onHighlightChanged: (v) {
+            if (mounted) setState(() => _pressed = v);
+          },
+          onHover: (v) {
+            if (mounted) setState(() => _hovered = v);
+          },
           borderRadius: radius,
           child: content,
         ),
@@ -87,9 +93,14 @@ class _AppCardState extends State<AppCard> {
 
     if (interactive) {
       glass = AnimatedScale(
-        scale: _pressed ? 0.96 : 1.0,
-        duration: const Duration(milliseconds: 150),
-        curve: Curves.easeOutBack,
+        scale: (_pressed && !reduceMotion)
+            ? TaskoraAnimationConfig.defaultPressScale
+            : 1.0,
+        duration: TaskoraAnimationConfig.effectiveDuration(
+          context,
+          TaskoraAnimationConfig.instant,
+        ),
+        curve: TaskoraAnimationConfig.easeOutExpo,
         child: glass,
       );
     }

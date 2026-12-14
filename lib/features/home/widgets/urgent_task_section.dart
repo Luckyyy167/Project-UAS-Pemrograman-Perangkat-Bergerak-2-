@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/animations/animated_entrance.dart';
+import '../../../core/animations/animation_config.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/date_formatter.dart';
@@ -37,68 +39,82 @@ class UrgentTaskSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Tugas Urgent',
-                style: AppTextStyles.sectionHeading,
+        TaskoraAnimatedEntrance(
+          index: 0,
+          slideBegin: const Offset(0, 0.03),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Tugas Urgent',
+                  style: AppTextStyles.sectionHeading,
+                ),
               ),
-            ),
-            if (onViewAllTap != null)
-              AppButton(
-                label: 'Lihat Semua',
-                variant: AppButtonVariant.text,
-                isFullWidth: false,
-                height: 44,
-                onPressed: onViewAllTap,
-              ),
-          ],
+              if (onViewAllTap != null)
+                AppButton(
+                  label: 'Lihat Semua',
+                  variant: AppButtonVariant.text,
+                  isFullWidth: false,
+                  height: 44,
+                  onPressed: onViewAllTap,
+                ),
+            ],
+          ),
         ),
         const SizedBox(height: 10),
         if (visibleTasks.isEmpty)
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                const Icon(
-                  Icons.task_alt_rounded,
-                  size: 36,
-                  color: AppColors.textMuted,
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  emptyTitle,
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.cardTitle,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  emptySubtitle,
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.bodySecondary,
-                ),
-                if (onAddTaskTap != null) ...[
-                  const SizedBox(height: 14),
-                  AppButton(
-                    label: 'Tambah Tugas',
-                    icon: Icons.add_rounded,
-                    isFullWidth: false,
-                    onPressed: onAddTaskTap,
+          TaskoraAnimatedEntrance(
+            index: 1,
+            scaleBegin: 0.97,
+            child: AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  const Icon(
+                    Icons.task_alt_rounded,
+                    size: 36,
+                    color: AppColors.textMuted,
                   ),
+                  const SizedBox(height: 10),
+                  Text(
+                    emptyTitle,
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.cardTitle,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    emptySubtitle,
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.bodySecondary,
+                  ),
+                  if (onAddTaskTap != null) ...[
+                    const SizedBox(height: 14),
+                    AppButton(
+                      label: 'Tambah Tugas',
+                      icon: Icons.add_rounded,
+                      isFullWidth: false,
+                      onPressed: onAddTaskTap,
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           )
         else
           Column(
             children: [
               for (var i = 0; i < visibleTasks.length; i++) ...[
-                _UrgentTaskCard(
-                  tugas: visibleTasks[i],
-                  onTap: onTaskTap != null
-                      ? () => onTaskTap!(visibleTasks[i])
-                      : null,
+                TaskoraAnimatedEntrance(
+                  key: ValueKey(
+                    'urgent_task_${visibleTasks[i].id ?? i}',
+                  ),
+                  index: i + 1,
+                  child: _UrgentTaskCard(
+                    tugas: visibleTasks[i],
+                    onTap: onTaskTap != null
+                        ? () => onTaskTap!(visibleTasks[i])
+                        : null,
+                  ),
                 ),
                 if (i < visibleTasks.length - 1) const SizedBox(height: 12),
               ],
@@ -124,8 +140,17 @@ class _UrgentTaskCard extends StatelessWidget {
     }
     final selisih = tugas.sisaWaktu(sekarang);
     if (selisih.isNegative) {
-      final hari = (-selisih.inHours / 24).ceil().clamp(1, 999);
-      return 'Terlambat $hari Hari';
+      final lewat = selisih.abs();
+      if (lewat.inMinutes < 1) {
+        return 'Baru saja terlewat';
+      }
+      if (lewat.inMinutes < 60) {
+        return 'Terlambat ${lewat.inMinutes} Menit';
+      }
+      if (lewat.inHours < 24) {
+        return 'Terlambat ${lewat.inHours} Jam';
+      }
+      return 'Terlambat ${lewat.inDays} Hari';
     }
     if (selisih.inHours < 24) {
       final jam = selisih.inHours.clamp(1, 23);
@@ -151,6 +176,11 @@ class _UrgentTaskCard extends StatelessWidget {
         ? 'Selesai: ${DateFormatter.formatTanggal(tugas.selesaiPada!)}'
         : 'Tenggat: ${DateFormatter.formatTanggalWaktu(tugas.tenggat)}';
 
+    final switchDuration = TaskoraAnimationConfig.effectiveDuration(
+      context,
+      TaskoraAnimationConfig.fast,
+    );
+
     return AppCard(
       onTap: onTap,
       child: Column(
@@ -158,18 +188,37 @@ class _UrgentTaskCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              StatusBadge(
-                status: status,
-                size: StatusBadgeSize.compact,
+              AnimatedSwitcher(
+                duration: switchDuration,
+                child: KeyedSubtree(
+                  key: ValueKey(status),
+                  child: StatusBadge(
+                    status: status,
+                    size: StatusBadgeSize.compact,
+                  ),
+                ),
               ),
               const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  infoWaktu,
-                  textAlign: TextAlign.end,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.statusLabel.copyWith(color: infoColor),
+             Expanded(
+                child: AnimatedSwitcher(
+                  duration: switchDuration,
+                  layoutBuilder: (currentChild, previousChildren) {
+                    return Stack(
+                      alignment: Alignment.centerRight,
+                      children: [
+                        ...previousChildren,
+                        ?currentChild,
+                      ],
+                    );
+                  },
+                  child: Text(
+                    infoWaktu,
+                    key: ValueKey('$status-$infoWaktu'),
+                    textAlign: TextAlign.end,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.statusLabel.copyWith(color: infoColor),
+                  ),
                 ),
               ),
             ],
@@ -182,13 +231,17 @@ class _UrgentTaskCard extends StatelessWidget {
             style: AppTextStyles.caption,
           ),
           const SizedBox(height: 3),
-          Text(
-            tugas.judulTugas,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
+          AnimatedDefaultTextStyle(
+            duration: switchDuration,
             style: AppTextStyles.cardTitle.copyWith(
-              decoration:
-                  tugas.selesai ? TextDecoration.lineThrough : TextDecoration.none,
+              decoration: tugas.selesai
+                  ? TextDecoration.lineThrough
+                  : TextDecoration.none,
+            ),
+            child: Text(
+              tugas.judulTugas,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
           const SizedBox(height: 10),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../animations/animation_config.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import '../theme/app_theme.dart';
@@ -13,7 +14,7 @@ enum AppButtonVariant {
 }
 
 /// Tombol reusable Taskora dengan dukungan ikon, status loading, dan variasi gaya.
-class AppButton extends StatelessWidget {
+class AppButton extends StatefulWidget {
   final String label;
   final VoidCallback? onPressed;
   final AppButtonVariant variant;
@@ -49,17 +50,40 @@ class AppButton extends StatelessWidget {
   bool get _isInteractive => onPressed != null && !isLoading;
 
   @override
+  State<AppButton> createState() => _AppButtonState();
+}
+
+class _AppButtonState extends State<AppButton> {
+  bool _isPressed = false;
+
+  void _setPressed(bool value) {
+    if (!mounted || !widget._isInteractive) return;
+    if (_isPressed != value) {
+      setState(() => _isPressed = value);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant AppButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget._isInteractive && _isPressed) {
+      _isPressed = false;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final effectiveOnPressed = _isInteractive ? onPressed : null;
+    final effectiveOnPressed = widget._isInteractive ? widget.onPressed : null;
     final foreground = _resolveForegroundColor();
     final background = _resolveBackgroundColor();
     final borderSide = _resolveBorderSide();
+    final reduceMotion = TaskoraAnimationConfig.shouldReduceMotion(context);
 
     final childContent = Row(
-      mainAxisSize: isFullWidth ? MainAxisSize.max : MainAxisSize.min,
+      mainAxisSize: widget.isFullWidth ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        if (isLoading) ...[
+        if (widget.isLoading) ...[
           SizedBox(
             width: 18,
             height: 18,
@@ -69,33 +93,33 @@ class AppButton extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-        ] else if (icon != null) ...[
-          Icon(icon, size: 18, color: foreground),
+        ] else if (widget.icon != null) ...[
+          Icon(widget.icon, size: 18, color: foreground),
           const SizedBox(width: 8),
         ],
         Flexible(
           child: Text(
-            label,
+            widget.label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppTextStyles.buttonLabel.copyWith(color: foreground),
           ),
         ),
-        if (!isLoading && trailingIcon != null) ...[
+        if (!widget.isLoading && widget.trailingIcon != null) ...[
           const SizedBox(width: 8),
-          Icon(trailingIcon, size: 18, color: foreground),
+          Icon(widget.trailingIcon, size: 18, color: foreground),
         ],
       ],
     );
 
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(borderRadius),
+      borderRadius: BorderRadius.circular(widget.borderRadius),
       side: borderSide,
     );
 
     final style = ButtonStyle(
       minimumSize: WidgetStatePropertyAll(
-        Size(isFullWidth ? double.infinity : 0, height),
+        Size(widget.isFullWidth ? double.infinity : 0, widget.height),
       ),
       padding: const WidgetStatePropertyAll(
         EdgeInsets.symmetric(horizontal: 18, vertical: 12),
@@ -106,7 +130,7 @@ class AppButton extends StatelessWidget {
       shape: WidgetStatePropertyAll(shape),
     );
 
-    return switch (variant) {
+    final button = switch (widget.variant) {
       AppButtonVariant.primary || AppButtonVariant.secondary => ElevatedButton(
           onPressed: effectiveOnPressed,
           style: style,
@@ -123,11 +147,30 @@ class AppButton extends StatelessWidget {
           child: childContent,
         ),
     };
+
+    final targetScale = (_isPressed && widget._isInteractive && !reduceMotion)
+        ? TaskoraAnimationConfig.defaultPressScale
+        : 1.0;
+
+    return Listener(
+      onPointerDown: (_) => _setPressed(true),
+      onPointerUp: (_) => _setPressed(false),
+      onPointerCancel: (_) => _setPressed(false),
+      child: AnimatedScale(
+        scale: targetScale,
+        duration: TaskoraAnimationConfig.effectiveDuration(
+          context,
+          TaskoraAnimationConfig.instant,
+        ),
+        curve: TaskoraAnimationConfig.easeOutExpo,
+        child: button,
+      ),
+    );
   }
 
   Color _resolveBackgroundColor() {
-    if (!_isInteractive) {
-      return switch (variant) {
+    if (!widget._isInteractive) {
+      return switch (widget.variant) {
         AppButtonVariant.primary || AppButtonVariant.secondary =>
           AppColors.trackNeutral,
         AppButtonVariant.outlined || AppButtonVariant.text =>
@@ -135,8 +178,8 @@ class AppButton extends StatelessWidget {
       };
     }
 
-    if (isDestructive) {
-      return switch (variant) {
+    if (widget.isDestructive) {
+      return switch (widget.variant) {
         AppButtonVariant.primary || AppButtonVariant.secondary =>
           AppColors.overdue,
         AppButtonVariant.outlined => AppColors.overdueSurface,
@@ -144,7 +187,7 @@ class AppButton extends StatelessWidget {
       };
     }
 
-    return switch (variant) {
+    return switch (widget.variant) {
       AppButtonVariant.primary => AppColors.lime,
       AppButtonVariant.secondary => AppColors.forest,
       AppButtonVariant.outlined => AppColors.surface,
@@ -153,12 +196,12 @@ class AppButton extends StatelessWidget {
   }
 
   Color _resolveForegroundColor() {
-    if (!_isInteractive) {
+    if (!widget._isInteractive) {
       return AppColors.textMuted;
     }
 
-    if (isDestructive) {
-      return switch (variant) {
+    if (widget.isDestructive) {
+      return switch (widget.variant) {
         AppButtonVariant.primary || AppButtonVariant.secondary =>
           AppColors.surface,
         AppButtonVariant.outlined || AppButtonVariant.text =>
@@ -166,7 +209,7 @@ class AppButton extends StatelessWidget {
       };
     }
 
-    return switch (variant) {
+    return switch (widget.variant) {
       AppButtonVariant.primary => AppColors.onLime,
       AppButtonVariant.secondary => AppColors.onForest,
       AppButtonVariant.outlined || AppButtonVariant.text => AppColors.forest,
@@ -174,14 +217,14 @@ class AppButton extends StatelessWidget {
   }
 
   BorderSide _resolveBorderSide() {
-    if (variant != AppButtonVariant.outlined) {
+    if (widget.variant != AppButtonVariant.outlined) {
       return BorderSide.none;
     }
-    if (!_isInteractive) {
+    if (!widget._isInteractive) {
       return const BorderSide(color: AppColors.border);
     }
     return BorderSide(
-      color: isDestructive
+      color: widget.isDestructive
           ? AppColors.overdue.withValues(alpha: 0.35)
           : AppColors.border,
     );

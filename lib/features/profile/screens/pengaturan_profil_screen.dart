@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/animations/animated_entrance.dart';
+import '../../../core/animations/animated_shake.dart';
+import '../../../core/animations/animation_config.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_button.dart';
@@ -42,6 +45,7 @@ class _PengaturanProfilScreenState extends State<PengaturanProfilScreen> {
 
   bool _isEditing = false;
   AutovalidateMode _autovalidateMode = AutovalidateMode.disabled;
+  int _validationErrorCount = 0;
 
   @override
   void initState() {
@@ -88,13 +92,18 @@ class _PengaturanProfilScreenState extends State<PengaturanProfilScreen> {
     });
   }
 
+  void _triggerValidationFeedback() {
+    setState(() {
+      _autovalidateMode = AutovalidateMode.onUserInteraction;
+      _validationErrorCount++;
+    });
+  }
+
   Future<void> _simpanPerubahan() async {
     FocusScope.of(context).unfocus();
 
     if (!_formKey.currentState!.validate()) {
-      setState(() {
-        _autovalidateMode = AutovalidateMode.onUserInteraction;
-      });
+      _triggerValidationFeedback();
       return;
     }
 
@@ -128,6 +137,7 @@ class _PengaturanProfilScreenState extends State<PengaturanProfilScreen> {
       return;
     }
 
+    _triggerValidationFeedback();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(vm.error ?? 'Gagal memperbarui profil.'),
@@ -148,6 +158,10 @@ class _PengaturanProfilScreenState extends State<PengaturanProfilScreen> {
   Widget build(BuildContext context) {
     final vm = context.watch<MahasiswaViewModel>();
     final profil = vm.profil;
+    final switchDuration = TaskoraAnimationConfig.effectiveDuration(
+      context,
+      TaskoraAnimationConfig.normal,
+    );
 
     final namaTampil = (profil != null && profil.nama.trim().isNotEmpty)
         ? profil.nama.trim()
@@ -204,176 +218,234 @@ class _PengaturanProfilScreenState extends State<PengaturanProfilScreen> {
                     ),
                   )
                 else ...[
-                  AppCard(
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 56,
-                          height: 56,
-                          decoration: const BoxDecoration(
-                            color: AppColors.lime,
-                            shape: BoxShape.circle,
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            inisial,
-                            style: AppTextStyles.sectionHeading.copyWith(
-                              color: AppColors.onLime,
-                              fontWeight: FontWeight.w700,
+                  TaskoraAnimatedEntrance(
+                    index: 0,
+                    child: AppCard(
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 56,
+                            height: 56,
+                            decoration: const BoxDecoration(
+                              color: AppColors.lime,
+                              shape: BoxShape.circle,
+                            ),
+                            alignment: Alignment.center,
+                            child: AnimatedSwitcher(
+                              duration: switchDuration,
+                              child: Text(
+                                inisial,
+                                key: ValueKey('avatar_$inisial'),
+                                style: AppTextStyles.sectionHeading.copyWith(
+                                  color: AppColors.onLime,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Halo, $namaTampil!',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTextStyles.cardTitle.copyWith(
-                                  fontSize: 18,
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: AnimatedSwitcher(
+                              duration: switchDuration,
+                              layoutBuilder: (currentChild, previousChildren) {
+                                return Stack(
+                                  alignment: Alignment.centerLeft,
+                                  children: [
+                                    ...previousChildren,
+                                    ?currentChild,
+                                  ],
+                                );
+                              },
+                              child: Column(
+                                key: ValueKey(
+                                  'hero_${namaTampil}_${nimTampil}_$kampusTampil',
                                 ),
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Halo, $namaTampil!',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTextStyles.cardTitle.copyWith(
+                                      fontSize: 18,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'NIM: $nimTampil',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTextStyles.caption.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    kampusTampil,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTextStyles.caption,
+                                  ),
+                                ],
                               ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'NIM: $nimTampil',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTextStyles.caption.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                kampusTampil,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTextStyles.caption,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  if (!_isEditing) ...[
-                    AppCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Informasi Mahasiswa',
-                            style: AppTextStyles.cardTitle,
-                          ),
-                          const SizedBox(height: 14),
-                          _ProfileDetailRow(
-                            label: 'Nama Mahasiswa',
-                            value: namaTampil,
-                          ),
-                          const Divider(height: 20),
-                          _ProfileDetailRow(
-                            label: 'NIM',
-                            value: nimTampil,
-                          ),
-                          const Divider(height: 20),
-                          _ProfileDetailRow(
-                            label: 'Nama Kampus',
-                            value: kampusTampil,
+                            ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 18),
-                    AppButton(
-                      label: 'Edit Profil',
-                      icon: Icons.edit_outlined,
-                      onPressed: () => _mulaiEdit(profil),
-                    ),
-                  ] else ...[
-                    AppCard(
-                      child: Form(
-                        key: _formKey,
-                        autovalidateMode: _autovalidateMode,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Nama Mahasiswa',
-                              style: AppTextStyles.fieldLabel,
-                            ),
-                            const SizedBox(height: 8),
-                            TextFormField(
-                              controller: _namaController,
-                              textInputAction: TextInputAction.next,
-                              textCapitalization: TextCapitalization.words,
-                              decoration: _fieldDecoration(
-                                'Masukkan nama mahasiswa',
-                              ),
-                              validator: ProfilMahasiswaValidator.validateNama,
-                            ),
-                            const SizedBox(height: 16),
-                            Text(
-                              'NIM',
-                              style: AppTextStyles.fieldLabel,
-                            ),
-                            const SizedBox(height: 8),
-                            TextFormField(
-                              controller: _nimController,
-                              keyboardType: TextInputType.number,
-                              textInputAction: TextInputAction.next,
-                              inputFormatters: [
-                                FilteringTextInputFormatter.digitsOnly,
+                  ),
+                  const SizedBox(height: 16),
+                  TaskoraAnimatedEntrance(
+                    index: 1,
+                    child: AnimatedSwitcher(
+                      duration: switchDuration,
+                      switchInCurve: TaskoraAnimationConfig.easeOutExpo,
+                      switchOutCurve: TaskoraAnimationConfig.easeOutExpo,
+                      child: !_isEditing
+                          ? Column(
+                              key: const ValueKey('profile_view_mode'),
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                AppCard(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Informasi Mahasiswa',
+                                        style: AppTextStyles.cardTitle,
+                                      ),
+                                      const SizedBox(height: 14),
+                                      _ProfileDetailRow(
+                                        label: 'Nama Mahasiswa',
+                                        value: namaTampil,
+                                      ),
+                                      const Divider(height: 20),
+                                      _ProfileDetailRow(
+                                        label: 'NIM',
+                                        value: nimTampil,
+                                      ),
+                                      const Divider(height: 20),
+                                      _ProfileDetailRow(
+                                        label: 'Nama Kampus',
+                                        value: kampusTampil,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 18),
+                                AppButton(
+                                  label: 'Edit Profil',
+                                  icon: Icons.edit_outlined,
+                                  onPressed: () => _mulaiEdit(profil),
+                                ),
                               ],
-                              decoration: _fieldDecoration('Masukkan NIM'),
-                              validator: ProfilMahasiswaValidator.validateNim,
+                            )
+                          : Column(
+                              key: const ValueKey('profile_edit_mode'),
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                TaskoraShakeWrapper(
+                                  triggerCount: _validationErrorCount,
+                                  child: AppCard(
+                                    child: Form(
+                                      key: _formKey,
+                                      autovalidateMode: _autovalidateMode,
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'Nama Mahasiswa',
+                                            style: AppTextStyles.fieldLabel,
+                                          ),
+                                          const SizedBox(height: 8),
+                                          TextFormField(
+                                            controller: _namaController,
+                                            textInputAction:
+                                                TextInputAction.next,
+                                            textCapitalization:
+                                                TextCapitalization.words,
+                                            decoration: _fieldDecoration(
+                                              'Masukkan nama mahasiswa',
+                                            ),
+                                            validator: ProfilMahasiswaValidator
+                                                .validateNama,
+                                          ),
+                                          const SizedBox(height: 16),
+                                          Text(
+                                            'NIM',
+                                            style: AppTextStyles.fieldLabel,
+                                          ),
+                                          const SizedBox(height: 8),
+                                          TextFormField(
+                                            controller: _nimController,
+                                            keyboardType: TextInputType.number,
+                                            textInputAction:
+                                                TextInputAction.next,
+                                            inputFormatters: [
+                                              FilteringTextInputFormatter
+                                                  .digitsOnly,
+                                            ],
+                                            decoration: _fieldDecoration(
+                                              'Masukkan NIM',
+                                            ),
+                                            validator: ProfilMahasiswaValidator
+                                                .validateNim,
+                                          ),
+                                          const SizedBox(height: 16),
+                                          Text(
+                                            'Nama Kampus',
+                                            style: AppTextStyles.fieldLabel,
+                                          ),
+                                          const SizedBox(height: 8),
+                                          TextFormField(
+                                            controller: _kampusController,
+                                            textInputAction:
+                                                TextInputAction.done,
+                                            textCapitalization:
+                                                TextCapitalization.words,
+                                            onFieldSubmitted: (_) =>
+                                                _simpanPerubahan(),
+                                            decoration: _fieldDecoration(
+                                              'Masukkan nama kampus',
+                                            ),
+                                            validator: ProfilMahasiswaValidator
+                                                .validateNamaKampus,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                if (vm.error != null) ...[
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    vm.error!,
+                                    style: AppTextStyles.statusLabel.copyWith(
+                                      color: AppColors.overdue,
+                                    ),
+                                  ),
+                                ],
+                                const SizedBox(height: 18),
+                                AppButton(
+                                  label: 'Simpan Perubahan',
+                                  icon: Icons.save_outlined,
+                                  isLoading: vm.isLoading,
+                                  onPressed: _simpanPerubahan,
+                                ),
+                                const SizedBox(height: 10),
+                                AppButton(
+                                  label: 'Batal',
+                                  variant: AppButtonVariant.outlined,
+                                  onPressed: vm.isLoading
+                                      ? null
+                                      : () => _batalEdit(profil),
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 16),
-                            Text(
-                              'Nama Kampus',
-                              style: AppTextStyles.fieldLabel,
-                            ),
-                            const SizedBox(height: 8),
-                            TextFormField(
-                              controller: _kampusController,
-                              textInputAction: TextInputAction.done,
-                              textCapitalization: TextCapitalization.words,
-                              onFieldSubmitted: (_) => _simpanPerubahan(),
-                              decoration: _fieldDecoration(
-                                'Masukkan nama kampus',
-                              ),
-                              validator:
-                                  ProfilMahasiswaValidator.validateNamaKampus,
-                            ),
-                          ],
-                        ),
-                      ),
                     ),
-                    if (vm.error != null) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        vm.error!,
-                        style: AppTextStyles.statusLabel.copyWith(
-                          color: AppColors.overdue,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 18),
-                    AppButton(
-                      label: 'Simpan Perubahan',
-                      icon: Icons.save_outlined,
-                      isLoading: vm.isLoading,
-                      onPressed: _simpanPerubahan,
-                    ),
-                    const SizedBox(height: 10),
-                    AppButton(
-                      label: 'Batal',
-                      variant: AppButtonVariant.outlined,
-                      onPressed: vm.isLoading ? null : () => _batalEdit(profil),
-                    ),
-                  ],
+                  ),
                 ],
               ],
             ),
@@ -406,7 +478,10 @@ class _ProfileDetailRow extends StatelessWidget {
       children: [
         Text(label, style: AppTextStyles.caption),
         const SizedBox(height: 4),
-        Text(value, style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w600)),
+        Text(
+          value,
+          style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w600),
+        ),
       ],
     );
   }

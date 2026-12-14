@@ -13,10 +13,11 @@ class PengingatViewModel extends ChangeNotifier {
   PengingatViewModel({
     PengaturanPengingatRepository? pengaturanRepository,
     TugasRepository? tugasRepository,
-    this._notifikasiService,
-  }) : _pengaturanRepository =
-           pengaturanRepository ?? PengaturanPengingatRepository(),
-       _tugasRepository = tugasRepository ?? TugasRepository();
+    NotifikasiService? notifikasiService,
+  })  : _pengaturanRepository =
+            pengaturanRepository ?? PengaturanPengingatRepository(),
+        _tugasRepository = tugasRepository ?? TugasRepository(),
+        _notifikasiService = notifikasiService;
 
   DataNotifikasiPengingat _data = const DataNotifikasiPengingat(
     pengaturan: PengaturanPengingat(),
@@ -52,7 +53,15 @@ class PengingatViewModel extends ChangeNotifier {
     if (service == null) return;
 
     final pengaturan = await _pengaturanRepository.getPengaturan();
+    if (!pengaturan.pengingatAktif) {
+      await service.batalkanSemuaNotifikasi();
+      return;
+    }
+
+    await service.mintaIzinNotifikasi();
+
     final semuaTugas = await _tugasRepository.getAllTugas();
+    final sekarang = DateTime.now();
 
     for (final tugas in semuaTugas) {
       final id = tugas.id;
@@ -60,14 +69,25 @@ class PengingatViewModel extends ChangeNotifier {
 
       await service.batalkanNotifikasiTugas(id);
 
-      if (!pengaturan.pengingatAktif ||
-          !tugas.pengingatAktif ||
-          tugas.selesai) {
+      if (!tugas.pengingatAktif || tugas.selesai) {
         continue;
       }
 
       final namaMatkul = tugas.namaMataKuliah ?? 'Tugas kuliah';
 
+      // Jika tenggat sudah lewat dan belum dibaca, tampilkan popup notifikasi langsung
+      if (!tugas.tenggat.isAfter(sekarang)) {
+        if (!tugas.notifikasiDibaca) {
+          await service.tampilkanNotifikasiLangsung(
+            id: id * 10 + 3,
+            judul: 'Tugas terlambat',
+            isi: '$namaMatkul: ${tugas.judulTugas} sudah melewati tenggat!',
+          );
+        }
+        continue;
+      }
+
+      // Jika tenggat masih di masa depan, jadwalkan pengingat bertahap
       await service.jadwalkanNotifikasi(
         id: id * 10 + 1,
         judul: 'Pengingat tugas',
@@ -121,6 +141,7 @@ class PengingatViewModel extends ChangeNotifier {
   Future<bool> tandaiSemuaDibaca() async {
     try {
       await _tugasRepository.tandaiSemuaNotifikasiDibaca();
+      await _notifikasiService?.batalkanSemuaNotifikasi();
 
       _data = await _tugasRepository.getDataNotifikasiPengingat();
       _error = null;
@@ -137,6 +158,7 @@ class PengingatViewModel extends ChangeNotifier {
   Future<bool> tandaiDibaca(int tugasId) async {
     try {
       await _tugasRepository.tandaiNotifikasiDibaca(tugasId);
+      await _notifikasiService?.batalkanNotifikasiTugas(tugasId);
 
       _data = await _tugasRepository.getDataNotifikasiPengingat();
       _error = null;

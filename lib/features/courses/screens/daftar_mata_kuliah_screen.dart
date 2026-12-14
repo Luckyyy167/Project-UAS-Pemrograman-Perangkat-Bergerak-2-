@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/animations/animated_counter.dart';
+import '../../../core/animations/animated_entrance.dart';
+import '../../../core/animations/animation_config.dart';
+import '../../../core/animations/taskora_page_route.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/app_theme.dart';
@@ -42,6 +46,8 @@ class DaftarMataKuliahScreen extends StatefulWidget {
 }
 
 class _DaftarMataKuliahScreenState extends State<DaftarMataKuliahScreen> {
+  int? _deletingCourseId;
+
   @override
   void initState() {
     super.initState();
@@ -76,7 +82,7 @@ class _DaftarMataKuliahScreenState extends State<DaftarMataKuliahScreen> {
       return;
     }
     await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
+      TaskoraPageRoute(
         builder: (_) => TambahMataKuliahScreen(mataKuliahAwal: edit),
       ),
     );
@@ -122,12 +128,24 @@ class _DaftarMataKuliahScreenState extends State<DaftarMataKuliahScreen> {
     final tugasVM = _maybeRead<TugasViewModel>(context);
     final pengingatVM = _maybeRead<PengingatViewModel>(context);
     final messenger = ScaffoldMessenger.of(context);
+    final exitDuration = TaskoraAnimationConfig.effectiveDuration(
+      context,
+      TaskoraAnimationConfig.fast,
+    );
+
+    setState(() => _deletingCourseId = mk.id);
+    if (exitDuration > Duration.zero) {
+      await Future<void>.delayed(exitDuration);
+      if (!mounted) return;
+    }
 
     final ok = await mkVM.hapusMataKuliah(
       mk.id!,
       hapusTugasTerkait: ringkasan.totalTugas > 0,
     );
     if (!mounted) return;
+
+    setState(() => _deletingCourseId = null);
 
     if (ok) {
       await tugasVM?.loadTugas();
@@ -171,6 +189,10 @@ class _DaftarMataKuliahScreenState extends State<DaftarMataKuliahScreen> {
     final persenTuntas = totalTugas == 0
         ? 0
         : ((totalSelesai / totalTugas) * 100).round();
+    final switchDuration = TaskoraAnimationConfig.effectiveDuration(
+      context,
+      TaskoraAnimationConfig.normal,
+    );
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -210,7 +232,7 @@ class _DaftarMataKuliahScreenState extends State<DaftarMataKuliahScreen> {
                   20,
                   18,
                   20,
-                  MediaQuery.of(context).padding.bottom + 116,
+                  MediaQuery.of(context).padding.bottom + 156,
                 ),
                 children: [
                   if (mkVM.isLoading && items.isEmpty)
@@ -223,124 +245,164 @@ class _DaftarMataKuliahScreenState extends State<DaftarMataKuliahScreen> {
                       ),
                     )
                   else if (mkVM.error != null && items.isEmpty)
-                    AppCard(
-                      child: Column(
-                        children: [
-                          const Icon(
-                            Icons.error_outline_rounded,
-                            color: AppColors.overdue,
-                            size: 36,
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            mkVM.error!,
-                            textAlign: TextAlign.center,
-                            style: AppTextStyles.body,
-                          ),
-                          const SizedBox(height: 12),
-                          AppButton(
-                            label: 'Coba Lagi',
-                            isFullWidth: false,
-                            onPressed: mkVM.loadMataKuliah,
-                          ),
-                        ],
-                      ),
-                    )
-                  else ...[
-                    AppCard(
-                      color: AppColors.lime,
-                      borderColor: AppColors.lime,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 16,
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: _SummaryColumn(
-                              label: 'Mata Kuliah',
-                              value: '${items.length}',
-                            ),
-                          ),
-                          Expanded(
-                            child: _SummaryColumn(
-                              label: 'Total Tugas',
-                              value: '$totalTugas',
-                            ),
-                          ),
-                          Expanded(
-                            child: _SummaryColumn(
-                              label: 'Tuntas',
-                              value: '$persenTuntas%',
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Semua Mata Kuliah',
-                            style: AppTextStyles.sectionHeading,
-                          ),
-                        ),
-                        AppButton(
-                          label: '+ Tambah',
-                          variant: AppButtonVariant.text,
-                          isFullWidth: false,
-                          height: 44,
-                          onPressed: () => _bukaTambahMataKuliah(),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    if (items.isEmpty)
-                      AppCard(
+                    TaskoraAnimatedEntrance(
+                      index: 0,
+                      child: AppCard(
                         child: Column(
                           children: [
                             const Icon(
-                              Icons.menu_book_outlined,
-                              size: 40,
-                              color: AppColors.textMuted,
+                              Icons.error_outline_rounded,
+                              color: AppColors.overdue,
+                              size: 36,
                             ),
                             const SizedBox(height: 10),
                             Text(
-                              'Belum ada mata kuliah',
+                              mkVM.error!,
                               textAlign: TextAlign.center,
-                              style: AppTextStyles.cardTitle,
+                              style: AppTextStyles.body,
                             ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Tambahkan mata kuliah semester ini untuk mulai mengelompokkan tugas.',
-                              textAlign: TextAlign.center,
-                              style: AppTextStyles.bodySecondary,
-                            ),
-                            const SizedBox(height: 14),
+                            const SizedBox(height: 12),
                             AppButton(
-                              label: 'Tambah Mata Kuliah',
-                              icon: Icons.add_rounded,
+                              label: 'Coba Lagi',
                               isFullWidth: false,
-                              onPressed: () => _bukaTambahMataKuliah(),
+                              onPressed: mkVM.loadMataKuliah,
                             ),
                           ],
                         ),
-                      )
-                    else
-                      for (var i = 0; i < items.length; i++) ...[
-                        _CourseItemCard(
-                          ringkasan: items[i],
-                          onTap: widget.onCourseTap != null
-                              ? () => widget.onCourseTap!(items[i].mataKuliah)
-                              : null,
-                          onEdit: () => _bukaTambahMataKuliah(
-                            edit: items[i].mataKuliah,
-                          ),
-                          onDelete: () => _konfirmasiHapus(items[i]),
+                      ),
+                    )
+                  else ...[
+                    TaskoraAnimatedEntrance(
+                      index: 0,
+                      child: AppCard(
+                        color: AppColors.lime,
+                        borderColor: AppColors.lime,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 16,
                         ),
-                        if (i < items.length - 1) const SizedBox(height: 12),
-                      ],
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: _SummaryColumn(
+                                label: 'Mata Kuliah',
+                                value: items.length,
+                              ),
+                            ),
+                            Expanded(
+                              child: _SummaryColumn(
+                                label: 'Total Tugas',
+                                value: totalTugas,
+                              ),
+                            ),
+                            Expanded(
+                              child: _SummaryColumn(
+                                label: 'Tuntas',
+                                value: persenTuntas,
+                                suffix: '%',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    TaskoraAnimatedEntrance(
+                      index: 1,
+                      slideBegin: const Offset(0, 0.03),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Semua Mata Kuliah',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTextStyles.sectionHeading,
+                            ),
+                          ),
+                          AppButton(
+                            label: '+ Tambah',
+                            variant: AppButtonVariant.text,
+                            isFullWidth: false,
+                            height: 44,
+                            onPressed: () => _bukaTambahMataKuliah(),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    AnimatedSwitcher(
+                      duration: switchDuration,
+                      switchInCurve: TaskoraAnimationConfig.easeOutExpo,
+                      switchOutCurve: Curves.easeInCubic,
+                      child: items.isEmpty
+                          ? TaskoraAnimatedEntrance(
+                              key: const ValueKey('empty_mata_kuliah'),
+                              index: 2,
+                              scaleBegin: 0.96,
+                              child: AppCard(
+                                child: Column(
+                                  children: [
+                                    const Icon(
+                                      Icons.menu_book_outlined,
+                                      size: 40,
+                                      color: AppColors.textMuted,
+                                    ),
+                                    const SizedBox(height: 10),
+                                    Text(
+                                      'Belum ada mata kuliah',
+                                      textAlign: TextAlign.center,
+                                      style: AppTextStyles.cardTitle,
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'Tambahkan mata kuliah semester ini untuk mulai mengelompokkan tugas.',
+                                      textAlign: TextAlign.center,
+                                      style: AppTextStyles.bodySecondary,
+                                    ),
+                                    const SizedBox(height: 14),
+                                    AppButton(
+                                      label: 'Tambah Mata Kuliah',
+                                      icon: Icons.add_rounded,
+                                      isFullWidth: false,
+                                      onPressed: () => _bukaTambahMataKuliah(),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )
+                          : Column(
+                              key: const ValueKey('list_mata_kuliah'),
+                              children: [
+                                for (var i = 0; i < items.length; i++) ...[
+                                  _AnimatedCourseItemWrapper(
+                                    key: ValueKey(
+                                      'course_${items[i].mataKuliah.id ?? i}',
+                                    ),
+                                    index: i + 2,
+                                    isDeleting: _deletingCourseId != null &&
+                                        items[i].mataKuliah.id ==
+                                            _deletingCourseId,
+                                    child: _CourseItemCard(
+                                      ringkasan: items[i],
+                                      onTap: widget.onCourseTap != null
+                                          ? () => widget.onCourseTap!(
+                                                items[i].mataKuliah,
+                                              )
+                                          : null,
+                                      onEdit: () => _bukaTambahMataKuliah(
+                                        edit: items[i].mataKuliah,
+                                      ),
+                                      onDelete: () =>
+                                          _konfirmasiHapus(items[i]),
+                                    ),
+                                  ),
+                                  if (i < items.length - 1)
+                                    const SizedBox(height: 12),
+                                ],
+                              ],
+                            ),
+                    ),
                   ],
                 ],
               ),
@@ -348,11 +410,18 @@ class _DaftarMataKuliahScreenState extends State<DaftarMataKuliahScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        heroTag: 'fab_daftar_mata_kuliah',
-        onPressed: () => _bukaTambahMataKuliah(),
-        tooltip: 'Tambah Mata Kuliah',
-        child: const Icon(Icons.add_rounded, size: 28),
+      floatingActionButton: Padding(
+        padding: EdgeInsets.only(
+          bottom: widget.showBottomNavigation
+              ? 0
+              : MediaQuery.of(context).padding.bottom + 88,
+        ),
+        child: FloatingActionButton(
+          heroTag: 'fab_daftar_mata_kuliah',
+          onPressed: () => _bukaTambahMataKuliah(),
+          tooltip: 'Tambah Mata Kuliah',
+          child: const Icon(Icons.add_rounded, size: 28),
+        ),
       ),
       bottomNavigationBar: widget.showBottomNavigation
           ? TaskoraBottomNavigation(
@@ -364,13 +433,51 @@ class _DaftarMataKuliahScreenState extends State<DaftarMataKuliahScreen> {
   }
 }
 
+class _AnimatedCourseItemWrapper extends StatelessWidget {
+  final int index;
+  final bool isDeleting;
+  final Widget child;
+
+  const _AnimatedCourseItemWrapper({
+    super.key,
+    required this.index,
+    required this.isDeleting,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final exitDuration = TaskoraAnimationConfig.effectiveDuration(
+      context,
+      TaskoraAnimationConfig.fast,
+    );
+
+    return TaskoraAnimatedEntrance(
+      index: index,
+      child: AnimatedOpacity(
+        opacity: isDeleting ? 0.0 : 1.0,
+        duration: exitDuration,
+        curve: Curves.easeOutCubic,
+        child: AnimatedScale(
+          scale: isDeleting ? 0.94 : 1.0,
+          duration: exitDuration,
+          curve: Curves.easeOutCubic,
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
 class _SummaryColumn extends StatelessWidget {
   final String label;
-  final String value;
+  final int value;
+  final String suffix;
 
   const _SummaryColumn({
     required this.label,
     required this.value,
+    this.suffix = '',
   });
 
   @override
@@ -388,8 +495,9 @@ class _SummaryColumn extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 4),
-        Text(
-          value,
+        TaskoraAnimatedCounter(
+          value: value,
+          suffix: suffix,
           style: AppTextStyles.statLarge.copyWith(
             color: AppColors.onLime,
             fontSize: 28,
@@ -446,6 +554,15 @@ class _CourseItemCard extends StatelessWidget {
       '${mk.sks} SKS',
       if (mk.semester.trim().isNotEmpty) mk.semester.trim(),
     ];
+
+    final switchDuration = TaskoraAnimationConfig.effectiveDuration(
+      context,
+      TaskoraAnimationConfig.fast,
+    );
+    final progressDuration = TaskoraAnimationConfig.effectiveDuration(
+      context,
+      TaskoraAnimationConfig.slow,
+    );
 
     return AppCard(
       onTap: onTap,
@@ -504,16 +621,23 @@ class _CourseItemCard extends StatelessWidget {
               Expanded(
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: StatusBadge(
-                    status: badgeStatus,
-                    customLabel: badgeLabel,
-                    size: StatusBadgeSize.compact,
+                  child: AnimatedSwitcher(
+                    duration: switchDuration,
+                    child: KeyedSubtree(
+                      key: ValueKey('$badgeStatus-$badgeLabel'),
+                      child: StatusBadge(
+                        status: badgeStatus,
+                        customLabel: badgeLabel,
+                        size: StatusBadgeSize.compact,
+                      ),
+                    ),
                   ),
                 ),
               ),
               const SizedBox(width: 8),
-              Text(
-                '$persen%',
+              TaskoraAnimatedCounter(
+                value: persen,
+                suffix: '%',
                 style: AppTextStyles.statusLabel.copyWith(
                   color: AppColors.forest,
                   fontWeight: FontWeight.w700,
@@ -522,14 +646,21 @@ class _CourseItemCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppTheme.pillRadius),
-            child: LinearProgressIndicator(
-              value: progressValue,
-              minHeight: 7,
-              backgroundColor: AppColors.trackNeutral,
-              valueColor: AlwaysStoppedAnimation<Color>(barColor),
-            ),
+          TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: 0, end: progressValue),
+            duration: progressDuration,
+            curve: TaskoraAnimationConfig.easeOutExpo,
+            builder: (context, animatedProgress, _) {
+              return ClipRRect(
+                borderRadius: BorderRadius.circular(AppTheme.pillRadius),
+                child: LinearProgressIndicator(
+                  value: animatedProgress,
+                  minHeight: 7,
+                  backgroundColor: AppColors.trackNeutral,
+                  valueColor: AlwaysStoppedAnimation<Color>(barColor),
+                ),
+              );
+            },
           ),
         ],
       ),

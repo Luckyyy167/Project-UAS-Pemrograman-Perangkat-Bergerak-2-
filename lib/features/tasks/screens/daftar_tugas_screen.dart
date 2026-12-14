@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/animations/animated_entrance.dart';
+import '../../../core/animations/animation_config.dart';
+import '../../../core/animations/taskora_page_route.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/date_formatter.dart';
@@ -103,7 +106,7 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
       return;
     }
     await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => const TambahTugasScreen()),
+      TaskoraPageRoute(builder: (_) => const TambahTugasScreen()),
     );
   }
 
@@ -113,7 +116,7 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
       return;
     }
     await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => DetailTugasScreen(tugas: tugas)),
+      TaskoraPageRoute(builder: (_) => DetailTugasScreen(tugas: tugas)),
     );
   }
 
@@ -155,6 +158,14 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
         tugasVM.selectedMataKuliahId != null ||
         tugasVM.filterStatus != FilterStatusTugas.semua;
 
+    final filterStateKey = ValueKey(
+      '${tugasVM.filterStatus.name}_${tugasVM.selectedMataKuliahId}_${tugasVM.urutan.name}_${daftarTugas.isEmpty}',
+    );
+    final switchDuration = TaskoraAnimationConfig.effectiveDuration(
+      context,
+      TaskoraAnimationConfig.fast,
+    );
+
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Column(
@@ -179,7 +190,7 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
               tooltip: 'Kalender Tenggat',
               onPressed: () {
                 Navigator.of(context).push(
-                  MaterialPageRoute(
+                  TaskoraPageRoute(
                     builder: (_) => const KalenderTenggatScreen(),
                   ),
                 );
@@ -207,60 +218,72 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
                   20,
                   16,
                   20,
-                  MediaQuery.of(context).padding.bottom + 116,
+                  MediaQuery.of(context).padding.bottom + 156,
                 ),
                 children: [
-                  TextField(
-                    controller: _searchController,
-                    onChanged: (value) {
-                      setState(() {});
-                      _onSearchChanged(value);
-                    },
-                    decoration: InputDecoration(
-                      hintText: 'Cari tugas atau mata kuliah...',
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      suffixIcon: _searchController.text.isEmpty
-                          ? null
-                          : IconButton(
-                              tooltip: 'Bersihkan pencarian',
-                              onPressed: () {
-                                _searchController.clear();
-                                _searchDebounce?.cancel();
-                                tugasVM.setSearchKeyword('');
-                                setState(() {});
-                              },
-                              icon: const Icon(Icons.close_rounded, size: 18),
-                            ),
+                  TaskoraAnimatedEntrance(
+                    index: 0,
+                    slideBegin: const Offset(0, 0.03),
+                    child: TextField(
+                      controller: _searchController,
+                      onChanged: (value) {
+                        setState(() {});
+                        _onSearchChanged(value);
+                      },
+                      decoration: InputDecoration(
+                        hintText: 'Cari tugas atau mata kuliah...',
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        suffixIcon: _searchController.text.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'Bersihkan pencarian',
+                                onPressed: () {
+                                  _searchController.clear();
+                                  _searchDebounce?.cancel();
+                                  tugasVM.setSearchKeyword('');
+                                  setState(() {});
+                                },
+                                icon: const Icon(Icons.close_rounded, size: 18),
+                              ),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 12),
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final sortDropdown = _buildSortDropdown(tugasVM);
-                      final courseDropdown =
-                          _buildCourseDropdown(tugasVM, daftarMk);
+                  TaskoraAnimatedEntrance(
+                    index: 1,
+                    slideBegin: const Offset(0, 0.03),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final sortDropdown = _buildSortDropdown(tugasVM);
+                        final courseDropdown =
+                            _buildCourseDropdown(tugasVM, daftarMk);
 
-                      if (constraints.maxWidth < 310) {
-                        return Column(
+                        if (constraints.maxWidth < 310) {
+                          return Column(
+                            children: [
+                              sortDropdown,
+                              const SizedBox(height: 10),
+                              courseDropdown,
+                            ],
+                          );
+                        }
+
+                        return Row(
                           children: [
-                            sortDropdown,
-                            const SizedBox(height: 10),
-                            courseDropdown,
+                            Expanded(child: sortDropdown),
+                            const SizedBox(width: 10),
+                            Expanded(child: courseDropdown),
                           ],
                         );
-                      }
-
-                      return Row(
-                        children: [
-                          Expanded(child: sortDropdown),
-                          const SizedBox(width: 10),
-                          Expanded(child: courseDropdown),
-                        ],
-                      );
-                    },
+                      },
+                    ),
                   ),
                   const SizedBox(height: 12),
-                  _buildStatusFilterChips(tugasVM),
+                  TaskoraAnimatedEntrance(
+                    index: 2,
+                    slideBegin: const Offset(0, 0.03),
+                    child: _buildStatusFilterChips(tugasVM),
+                  ),
                   const SizedBox(height: 16),
                   if (tugasVM.isLoading && daftarTugas.isEmpty)
                     const Padding(
@@ -272,99 +295,133 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
                       ),
                     )
                   else if (tugasVM.errorMessage != null)
-                    AppCard(
-                      child: Column(
-                        children: [
-                          const Icon(
-                            Icons.error_outline_rounded,
-                            color: AppColors.overdue,
-                            size: 36,
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            tugasVM.errorMessage!,
-                            textAlign: TextAlign.center,
-                            style: AppTextStyles.body,
-                          ),
-                          const SizedBox(height: 12),
-                          AppButton(
-                            label: 'Coba Lagi',
-                            isFullWidth: false,
-                            onPressed: tugasVM.loadTugas,
-                          ),
-                        ],
-                      ),
-                    )
-                  else if (daftarTugas.isEmpty)
-                    AppCard(
-                      child: Column(
-                        children: [
-                          const Icon(
-                            Icons.search_off_rounded,
-                            size: 40,
-                            color: AppColors.textMuted,
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            adaFilterAktif
-                                ? 'Tugas tidak ditemukan'
-                                : 'Belum ada tugas kuliah',
-                            textAlign: TextAlign.center,
-                            style: AppTextStyles.cardTitle,
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            adaFilterAktif
-                                ? 'Coba ubah kata kunci pencarian atau filter tugas.'
-                                : 'Tekan tombol + untuk menambahkan tugas baru.',
-                            textAlign: TextAlign.center,
-                            style: AppTextStyles.bodySecondary,
-                          ),
-                          const SizedBox(height: 14),
-                          AppButton(
-                            label: adaFilterAktif
-                                ? 'Reset Filter'
-                                : 'Tambah Tugas',
-                            icon: adaFilterAktif
-                                ? Icons.refresh_rounded
-                                : Icons.add_rounded,
-                            isFullWidth: false,
-                            onPressed: adaFilterAktif
-                                ? () {
-                                    _searchController.clear();
-                                    _searchDebounce?.cancel();
-                                    tugasVM.resetFilter();
-                                    setState(() {});
-                                  }
-                                : _bukaTambahTugas,
-                          ),
-                        ],
+                    TaskoraAnimatedEntrance(
+                      index: 0,
+                      child: AppCard(
+                        child: Column(
+                          children: [
+                            const Icon(
+                              Icons.error_outline_rounded,
+                              color: AppColors.overdue,
+                              size: 36,
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              tugasVM.errorMessage!,
+                              textAlign: TextAlign.center,
+                              style: AppTextStyles.body,
+                            ),
+                            const SizedBox(height: 12),
+                            AppButton(
+                              label: 'Coba Lagi',
+                              isFullWidth: false,
+                              onPressed: tugasVM.loadTugas,
+                            ),
+                          ],
+                        ),
                       ),
                     )
                   else
-                    for (var i = 0; i < daftarTugas.length; i++) ...[
-                      _TaskListItemCard(
-                        tugas: daftarTugas[i],
-                        relativeLabel: _relativeDeadlineLabel(
-                          daftarTugas[i],
-                          DateTime.now(),
-                        ),
-                        onTap: () => _bukaDetailTugas(daftarTugas[i]),
-                        onToggleStatus: () => _toggleTaskStatus(daftarTugas[i]),
-                      ),
-                      if (i < daftarTugas.length - 1) const SizedBox(height: 12),
-                    ],
+                    AnimatedSwitcher(
+                      duration: switchDuration,
+                      switchInCurve: TaskoraAnimationConfig.easeOutExpo,
+                      switchOutCurve: Curves.easeInCubic,
+                      child: daftarTugas.isEmpty
+                          ? TaskoraAnimatedEntrance(
+                              key: ValueKey('empty_$filterStateKey'),
+                              index: 0,
+                              scaleBegin: 0.96,
+                              child: AppCard(
+                                child: Column(
+                                  children: [
+                                    const Icon(
+                                      Icons.search_off_rounded,
+                                      size: 40,
+                                      color: AppColors.textMuted,
+                                    ),
+                                    const SizedBox(height: 10),
+                                    Text(
+                                      adaFilterAktif
+                                          ? 'Tugas tidak ditemukan'
+                                          : 'Belum ada tugas kuliah',
+                                      textAlign: TextAlign.center,
+                                      style: AppTextStyles.cardTitle,
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      adaFilterAktif
+                                          ? 'Coba ubah kata kunci pencarian atau filter tugas.'
+                                          : 'Tekan tombol + untuk menambahkan tugas baru.',
+                                      textAlign: TextAlign.center,
+                                      style: AppTextStyles.bodySecondary,
+                                    ),
+                                    const SizedBox(height: 14),
+                                    AppButton(
+                                      label: adaFilterAktif
+                                          ? 'Reset Filter'
+                                          : 'Tambah Tugas',
+                                      icon: adaFilterAktif
+                                          ? Icons.refresh_rounded
+                                          : Icons.add_rounded,
+                                      isFullWidth: false,
+                                      onPressed: adaFilterAktif
+                                          ? () {
+                                              _searchController.clear();
+                                              _searchDebounce?.cancel();
+                                              tugasVM.resetFilter();
+                                              setState(() {});
+                                            }
+                                          : _bukaTambahTugas,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )
+                          : Column(
+                              key: filterStateKey,
+                              children: [
+                                for (var i = 0; i < daftarTugas.length; i++) ...[
+                                  TaskoraAnimatedEntrance(
+                                    key: ValueKey(
+                                      'task_${daftarTugas[i].id ?? i}',
+                                    ),
+                                    index: i,
+                                    child: _TaskListItemCard(
+                                      tugas: daftarTugas[i],
+                                      relativeLabel: _relativeDeadlineLabel(
+                                        daftarTugas[i],
+                                        DateTime.now(),
+                                      ),
+                                      onTap: () =>
+                                          _bukaDetailTugas(daftarTugas[i]),
+                                      onToggleStatus: () =>
+                                          _toggleTaskStatus(daftarTugas[i]),
+                                    ),
+                                  ),
+                                  if (i < daftarTugas.length - 1)
+                                    const SizedBox(height: 12),
+                                ],
+                              ],
+                            ),
+                    ),
                 ],
               ),
             ),
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        heroTag: 'fab_daftar_tugas',
-        onPressed: _bukaTambahTugas,
-        tooltip: 'Tambah Tugas',
-        child: const Icon(Icons.add_rounded, size: 28),
+      floatingActionButton: Padding(
+        padding: EdgeInsets.only(
+          bottom: widget.showBottomNavigation
+              ? 0
+              : MediaQuery.of(context).padding.bottom + 88,
+        ),
+        child: FloatingActionButton(
+          heroTag: 'fab_daftar_tugas',
+          onPressed: _bukaTambahTugas,
+          tooltip: 'Tambah Tugas',
+          child: const Icon(Icons.add_rounded, size: 28),
+        ),
       ),
       bottomNavigationBar: widget.showBottomNavigation
           ? TaskoraBottomNavigation(
@@ -525,92 +582,130 @@ class _TaskListItemCard extends StatelessWidget {
         ? 'Selesai: ${DateFormatter.formatTanggal(tugas.selesaiPada!)}'
         : 'Tenggat: ${DateFormatter.formatTanggalWaktu(tugas.tenggat)}';
 
+    final switchDuration = TaskoraAnimationConfig.effectiveDuration(
+      context,
+      TaskoraAnimationConfig.fast,
+    );
+
     return AppCard(
       onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      tugas.namaMataKuliah ?? 'Mata Kuliah',
+      child: AnimatedOpacity(
+        opacity: tugas.selesai ? 0.86 : 1.0,
+        duration: switchDuration,
+        curve: Curves.easeOutCubic,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        tugas.namaMataKuliah ?? 'Mata Kuliah',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.caption,
+                      ),
+                      const SizedBox(height: 3),
+                      AnimatedDefaultTextStyle(
+                        duration: switchDuration,
+                        style: AppTextStyles.cardTitle.copyWith(
+                          decoration: tugas.selesai
+                              ? TextDecoration.lineThrough
+                              : TextDecoration.none,
+                        ),
+                        child: Text(
+                          tugas.judulTugas,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: AnimatedScale(
+                    scale: tugas.selesai ? 1.06 : 1.0,
+                    duration: switchDuration,
+                    curve: TaskoraAnimationConfig.springCurve,
+                    child: Checkbox(
+                      value: tugas.selesai,
+                      activeColor: AppColors.forest,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      onChanged: (_) => onToggleStatus(),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                const Icon(
+                  Icons.calendar_today_outlined,
+                  size: 14,
+                  color: AppColors.textSecondary,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    tanggalLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.caption,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                AnimatedSwitcher(
+                  duration: switchDuration,
+                  child: KeyedSubtree(
+                    key: ValueKey(status),
+                    child: StatusBadge(
+                      status: status,
+                      size: StatusBadgeSize.compact,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: AnimatedSwitcher(
+                    duration: switchDuration,
+                    layoutBuilder: (currentChild, previousChildren) {
+                      return Stack(
+                        alignment: Alignment.centerRight,
+                        children: [
+                          ...previousChildren,
+                          ?currentChild,
+                        ],
+                      );
+                    },
+                    child: Text(
+                      relativeLabel,
+                      key: ValueKey('$status-$relativeLabel'),
+                      textAlign: TextAlign.end,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.caption,
+                      style:
+                          AppTextStyles.statusLabel.copyWith(color: infoColor),
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      tugas.judulTugas,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.cardTitle.copyWith(
-                        decoration: tugas.selesai
-                            ? TextDecoration.lineThrough
-                            : TextDecoration.none,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              SizedBox(
-                width: 44,
-                height: 44,
-                child: Checkbox(
-                  value: tugas.selesai,
-                  activeColor: AppColors.forest,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(6),
                   ),
-                  onChanged: (_) => onToggleStatus(),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              const Icon(
-                Icons.calendar_today_outlined,
-                size: 14,
-                color: AppColors.textSecondary,
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  tanggalLabel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.caption,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              StatusBadge(
-                status: status,
-                size: StatusBadgeSize.compact,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  relativeLabel,
-                  textAlign: TextAlign.end,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.statusLabel.copyWith(color: infoColor),
-                ),
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
