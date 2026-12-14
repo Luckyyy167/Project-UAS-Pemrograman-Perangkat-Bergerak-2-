@@ -40,3 +40,13 @@ menentukan tenggat dan status pengerjaan, serta melihat tugas berdasarkan mata k
 - Membuat `ThemeViewModel` (ChangeNotifier) untuk mengelola state tema aplikasi (Light, Dark, System)
 - Menulis unit test pengujian aturan bisnis overdue (`test/business_rule_overdue_test.dart`) serta pengujian state & persistensi ThemeViewModel (`test/tugas_viewmodel_state_test.dart`)
 
+
+- [ Stephanus Kurnia Lesmana | 362558302075 ]
+Bertanggung jawab dalam pengembangan fitur pengingat tugas pada aplikasi Taskora, meliputi:
+1. Mengembangkan sistem notifikasi lokal menggunakan Flutter Local Notifications.
+2. Mengimplementasikan pengingat tugas 1 hari sebelum tenggat (H-1).
+3. Mengimplementasikan notifikasi ketika tenggat tugas tiba.
+4. Mengimplementasikan notifikasi untuk tugas yang terlambat dan belum diselesaikan.
+5. Mengelola pengaturan pengingat global dan pengingat untuk setiap tugas.
+6. Mengintegrasikan penjadwalan, pembatalan, dan penyesuaian notifikasi dengan operasi tambah, ubah, hapus, serta perubahan status tugas.
+7. Menguji fungsionalitas notifikasi pada perangkat Android.
