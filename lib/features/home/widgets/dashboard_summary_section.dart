@@ -2,6 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/animations/animated_counter.dart';
+import '../../../core/animations/animated_entrance.dart';
+import '../../../core/animations/animation_config.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/app_theme.dart';
@@ -27,97 +30,118 @@ class DashboardSummarySection extends StatelessWidget {
                 ? 'Semua Tuntas'
                 : 'Progres Baik';
 
+    final switchDuration = TaskoraAnimationConfig.effectiveDuration(
+      context,
+      TaskoraAnimationConfig.fast,
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppCard(
-          color: AppColors.lime,
-          borderColor: AppColors.lime,
-          padding: const EdgeInsets.all(18),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Total Tugas Kuliah',
-                      style: AppTextStyles.cardTitle.copyWith(
-                        color: AppColors.onLime,
+        TaskoraAnimatedEntrance(
+          index: 0,
+          child: AppCard(
+            color: AppColors.lime,
+            borderColor: AppColors.lime,
+            padding: const EdgeInsets.all(18),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Total Tugas Kuliah',
+                        style: AppTextStyles.cardTitle.copyWith(
+                          color: AppColors.onLime,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 20,
-                      runSpacing: 8,
-                      children: [
-                        _HeroMetricItem(
-                          label: 'Total Tugas',
-                          value: '${ringkasan.total}',
-                        ),
-                        _HeroMetricItem(
-                          label: 'Belum Selesai',
-                          value: '${ringkasan.belumSelesai}',
-                        ),
-                      ],
-                    ),
-                    if (ringkasan.terlambat > 0) ...[
-                      const SizedBox(height: 12),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.overdue,
-                          borderRadius:
-                              BorderRadius.circular(AppTheme.pillRadius),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.warning_amber_rounded,
-                              size: 14,
-                              color: AppColors.surface,
-                            ),
-                            const SizedBox(width: 5),
-                            Flexible(
-                              child: Text(
-                                '${ringkasan.terlambat} Terlewati Tenggat',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTextStyles.statusLabel.copyWith(
-                                  color: AppColors.surface,
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 20,
+                        runSpacing: 8,
+                        children: [
+                          _HeroMetricItem(
+                            label: 'Total Tugas',
+                            value: '${ringkasan.total}',
+                          ),
+                          _HeroMetricItem(
+                            label: 'Belum Selesai',
+                            value: '${ringkasan.belumSelesai}',
+                          ),
+                        ],
+                      ),
+                      AnimatedSize(
+                        duration: switchDuration,
+                        curve: TaskoraAnimationConfig.easeOutExpo,
+                        alignment: Alignment.centerLeft,
+                        child: ringkasan.terlambat > 0
+                            ? Padding(
+                                padding: const EdgeInsets.only(top: 12),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.overdue,
+                                    borderRadius: BorderRadius.circular(
+                                      AppTheme.pillRadius,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.warning_amber_rounded,
+                                        size: 14,
+                                        color: AppColors.surface,
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Flexible(
+                                        child: Text(
+                                          '${ringkasan.terlambat} Terlewati Tenggat',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style:
+                                              AppTextStyles.statusLabel.copyWith(
+                                            color: AppColors.surface,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                            ),
-                          ],
-                        ),
+                              )
+                            : const SizedBox.shrink(),
                       ),
                     ],
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _CompletionRingGauge(
+                      percentage: ringkasan.persentaseSelesai,
+                      label: '${ringkasan.persenSelesaiBulat}%',
+                    ),
+                    const SizedBox(height: 6),
+                    AnimatedSwitcher(
+                      duration: switchDuration,
+                      child: Text(
+                        statusLabel,
+                        key: ValueKey(statusLabel),
+                        style: AppTextStyles.statusLabel.copyWith(
+                          color: AppColors.onLime,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
-              ),
-              const SizedBox(width: 14),
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _CompletionRingGauge(
-                    percentage: ringkasan.persentaseSelesai,
-                    label: '${ringkasan.persenSelesaiBulat}%',
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    statusLabel,
-                    style: AppTextStyles.statusLabel.copyWith(
-                      color: AppColors.onLime,
-                    ),
-                  ),
-                ],
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 12),
@@ -152,7 +176,10 @@ class DashboardSummarySection extends StatelessWidget {
               return Column(
                 children: [
                   for (var i = 0; i < cards.length; i++) ...[
-                    cards[i],
+                    TaskoraAnimatedEntrance(
+                      index: i + 1,
+                      child: cards[i],
+                    ),
                     if (i < cards.length - 1) const SizedBox(height: 8),
                   ],
                 ],
@@ -162,7 +189,12 @@ class DashboardSummarySection extends StatelessWidget {
             return Row(
               children: [
                 for (var i = 0; i < cards.length; i++) ...[
-                  Expanded(child: cards[i]),
+                  Expanded(
+                    child: TaskoraAnimatedEntrance(
+                      index: i + 1,
+                      child: cards[i],
+                    ),
+                  ),
                   if (i < cards.length - 1) const SizedBox(width: 10),
                 ],
               ],
@@ -185,6 +217,8 @@ class _HeroMetricItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final numericValue = int.tryParse(value) ?? 0;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -196,19 +230,12 @@ class _HeroMetricItem extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 2),
-        TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0, end: double.tryParse(value) ?? 0),
-          duration: const Duration(milliseconds: 600),
-          curve: Curves.easeOutCubic,
-          builder: (context, animatedValue, _) {
-            return Text(
-              '${animatedValue.round()}',
-              style: AppTextStyles.statLarge.copyWith(
-                color: AppColors.onLime,
-                fontSize: 30,
-              ),
-            );
-          },
+        TaskoraAnimatedCounter(
+          value: numericValue,
+          style: AppTextStyles.statLarge.copyWith(
+            color: AppColors.onLime,
+            fontSize: 30,
+          ),
         ),
       ],
     );
@@ -232,6 +259,8 @@ class _MiniMetricCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final numericValue = int.tryParse(value) ?? 0;
+
     return AppCard(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       child: Column(
@@ -256,19 +285,12 @@ class _MiniMetricCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: double.tryParse(value) ?? 0),
-            duration: const Duration(milliseconds: 600),
-            curve: Curves.easeOutCubic,
-            builder: (context, animatedValue, _) {
-              return Text(
-                '${animatedValue.round()}',
-                style: AppTextStyles.progressPercent.copyWith(
-                  fontSize: 22,
-                  color: AppColors.forest,
-                ),
-              );
-            },
+          TaskoraAnimatedCounter(
+            value: numericValue,
+            style: AppTextStyles.progressPercent.copyWith(
+              fontSize: 22,
+              color: AppColors.forest,
+            ),
           ),
         ],
       ),
@@ -288,14 +310,18 @@ class _CompletionRingGauge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final progress = (percentage / 100).clamp(0.0, 1.0);
+    final duration = TaskoraAnimationConfig.effectiveDuration(
+      context,
+      TaskoraAnimationConfig.slow,
+    );
 
     return SizedBox(
       width: 84,
       height: 84,
       child: TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: progress),
-        duration: const Duration(milliseconds: 600),
-        curve: Curves.easeOutCubic,
+        duration: duration,
+        curve: TaskoraAnimationConfig.easeOutExpo,
         builder: (context, animatedProgress, _) {
           return CustomPaint(
             painter: _RingGaugePainter(progress: animatedProgress),

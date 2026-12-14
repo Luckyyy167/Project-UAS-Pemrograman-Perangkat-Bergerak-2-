@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/animations/animation_config.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/date_formatter.dart';
@@ -32,13 +33,17 @@ class NotificationItemCard extends StatelessWidget {
     final config = _resolveConfig();
     final matkul = tugas.namaMataKuliah ?? 'Mata Kuliah';
     final tanggalSingkat = DateFormatter.formatTanggal(tugas.tenggat);
+    final switchDuration = TaskoraAnimationConfig.effectiveDuration(
+      context,
+      TaskoraAnimationConfig.fast,
+    );
 
     return AppCard(
       onTap: onTap,
       borderColor: _isUnread
           ? AppColors.forest.withValues(alpha: 0.35)
           : AppColors.border,
-      color: _isUnread ? AppColors.surface : AppColors.surface,
+      color: AppColors.surface,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -73,29 +78,37 @@ class NotificationItemCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    if (_isUnread)
-                      Container(
-                        width: 9,
-                        height: 9,
-                        decoration: const BoxDecoration(
-                          color: AppColors.overdue,
-                          shape: BoxShape.circle,
-                        ),
-                      )
-                    else
-                      Text(
-                        tanggalSingkat,
-                        style: AppTextStyles.caption.copyWith(fontSize: 11.5),
-                      ),
+                    AnimatedSwitcher(
+                      duration: switchDuration,
+                      child: _isUnread
+                          ? Container(
+                              key: const ValueKey('unread_dot'),
+                              width: 9,
+                              height: 9,
+                              decoration: const BoxDecoration(
+                                color: AppColors.overdue,
+                                shape: BoxShape.circle,
+                              ),
+                            )
+                          : Text(
+                              tanggalSingkat,
+                              key: ValueKey('read_date_$tanggalSingkat'),
+                              style:
+                                  AppTextStyles.caption.copyWith(fontSize: 11.5),
+                            ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  tugas.judulTugas,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                AnimatedDefaultTextStyle(
+                  duration: switchDuration,
                   style: AppTextStyles.cardTitle.copyWith(
                     fontWeight: _isUnread ? FontWeight.w700 : FontWeight.w600,
+                  ),
+                  child: Text(
+                    tugas.judulTugas,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 const SizedBox(height: 4),

@@ -39,6 +39,7 @@ menentukan tenggat dan status pengerjaan, serta melihat tugas berdasarkan mata k
 - Membuat `PreferencesService` untuk penyimpanan lokal preferensi tema menggunakan SharedPreferences
 - Membuat `ThemeViewModel` (ChangeNotifier) untuk mengelola state tema aplikasi (Light, Dark, System)
 - Menulis unit test pengujian aturan bisnis overdue (`test/business_rule_overdue_test.dart`) serta pengujian state & persistensi ThemeViewModel (`test/tugas_viewmodel_state_test.dart`)
+- menambahkan animation sistem
 
 
 - [ Stephanus Kurnia Lesmana | 362558302075 ]

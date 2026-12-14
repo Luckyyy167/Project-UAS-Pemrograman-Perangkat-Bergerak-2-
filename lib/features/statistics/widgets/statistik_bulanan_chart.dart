@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/animations/animated_entrance.dart';
+import '../../../core/animations/animation_config.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/app_theme.dart';
@@ -21,22 +23,34 @@ class RingkasanCircularGauge extends StatelessWidget {
     final safePercent = percentage.isNaN || percentage.isInfinite
         ? 0.0
         : percentage.clamp(0.0, 100.0);
-    final label = '${safePercent.round()}%';
+    final targetProgress = safePercent / 100.0;
+    final duration = TaskoraAnimationConfig.effectiveDuration(
+      context,
+      TaskoraAnimationConfig.slow,
+    );
 
     return SizedBox(
       width: 104,
       height: 104,
-      child: CustomPaint(
-        painter: _RingGaugePainter(progress: safePercent / 100.0),
-        child: Center(
-          child: Text(
-            label,
-            style: AppTextStyles.progressPercent.copyWith(
-              color: AppColors.forest,
-              fontSize: 24,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween<double>(begin: 0.0, end: targetProgress),
+        duration: duration,
+        curve: TaskoraAnimationConfig.easeOutExpo,
+        builder: (context, animatedProgress, _) {
+          final animatedLabel = '${(animatedProgress * 100).round()}%';
+          return CustomPaint(
+            painter: _RingGaugePainter(progress: animatedProgress),
+            child: Center(
+              child: Text(
+                animatedLabel,
+                style: AppTextStyles.progressPercent.copyWith(
+                  color: AppColors.forest,
+                  fontSize: 24,
+                ),
+              ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
@@ -148,7 +162,8 @@ class StatistikBulananChart extends StatelessWidget {
           height: 106,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
-            children: data.map((item) {
+            children: List.generate(data.length, (index) {
+              final item = data[index];
               final totalRatio = maxTotal == 0 ? 0.0 : item.total / maxTotal;
               final selesaiRatio =
                   maxTotal == 0 ? 0.0 : item.selesai / maxTotal;
@@ -161,40 +176,44 @@ class StatistikBulananChart extends StatelessWidget {
                   : math.max(10.0, selesaiRatio * maxBarHeight);
 
               return Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        _BarPill(
-                          height: selesaiHeight,
-                          color: item.selesai == 0
-                              ? AppColors.trackNeutral
-                              : AppColors.forest,
-                        ),
-                        const SizedBox(width: 3),
-                        _BarPill(
-                          height: totalHeight,
-                          color: item.total == 0
-                              ? AppColors.trackNeutral
-                              : AppColors.lime,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        _labelBulan(item.bulan),
-                        style: AppTextStyles.caption.copyWith(fontSize: 11),
+                child: TaskoraAnimatedEntrance(
+                  index: index,
+                  slideBegin: const Offset(0, 0.08),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          _BarPill(
+                            height: selesaiHeight,
+                            color: item.selesai == 0
+                                ? AppColors.trackNeutral
+                                : AppColors.forest,
+                          ),
+                          const SizedBox(width: 3),
+                          _BarPill(
+                            height: totalHeight,
+                            color: item.total == 0
+                                ? AppColors.trackNeutral
+                                : AppColors.lime,
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 6),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          _labelBulan(item.bulan),
+                          style: AppTextStyles.caption.copyWith(fontSize: 11),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               );
-            }).toList(),
+            }),
           ),
         ),
         const SizedBox(height: 10),
@@ -222,13 +241,25 @@ class _BarPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 8,
-      height: height,
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(AppTheme.pillRadius),
-      ),
+    final duration = TaskoraAnimationConfig.effectiveDuration(
+      context,
+      TaskoraAnimationConfig.slow,
+    );
+
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0.0, end: height),
+      duration: duration,
+      curve: TaskoraAnimationConfig.easeOutExpo,
+      builder: (context, animatedHeight, _) {
+        return Container(
+          width: 8,
+          height: animatedHeight,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(AppTheme.pillRadius),
+          ),
+        );
+      },
     );
   }
 }

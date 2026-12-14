@@ -144,7 +144,7 @@ class _BerandaScreenState extends State<BerandaScreen> {
                   20,
                   18,
                   20,
-                  MediaQuery.of(context).padding.bottom + 116,
+                  MediaQuery.of(context).padding.bottom + 124,
                 ),
                 children: [
                   if (tugasVM.isLoading && tugasVM.ringkasan.total == 0)
@@ -208,26 +208,33 @@ class _BerandaScreenState extends State<BerandaScreen> {
         ],
       ),
       floatingActionButton: widget.onAddTaskTap != null
-          ? Tooltip(
-              message: 'Tambah Tugas',
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: widget.onAddTaskTap,
-                  child: const LiquidGlassContainer(
-                    width: 60,
-                    height: 60,
-                    borderRadius: 30,
-                    tintColor: AppColors.lime,
-                    fillAlphaTop: 0.88,
-                    fillAlphaBottom: 0.66,
-                    blurSigma: 4.0,
-                    child: Center(
-                      child: Icon(
-                        Icons.add_rounded,
-                        size: 28,
-                        color: AppColors.onLime,
+          ? Padding(
+              padding: EdgeInsets.only(
+                bottom: widget.showBottomNavigation
+                    ? 0
+                    : MediaQuery.of(context).padding.bottom + 88,
+              ),
+              child: Tooltip(
+                message: 'Tambah Tugas',
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: widget.onAddTaskTap,
+                    child: const LiquidGlassContainer(
+                      width: 60,
+                      height: 60,
+                      borderRadius: 30,
+                      tintColor: AppColors.lime,
+                      fillAlphaTop: 0.88,
+                      fillAlphaBottom: 0.66,
+                      blurSigma: 4.0,
+                      child: Center(
+                        child: Icon(
+                          Icons.add_rounded,
+                          size: 28,
+                          color: AppColors.onLime,
+                        ),
                       ),
                     ),
                   ),
@@ -294,24 +301,32 @@ class _BerandaScreenState extends State<BerandaScreen> {
             Expanded(
               child: Text(
                 'Mata Kuliah Saya',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.sectionHeading,
               ),
             ),
             if (widget.onViewAllCoursesTap != null)
-              AppButton(
-                label: 'Semua',
-                variant: AppButtonVariant.text,
-                isFullWidth: false,
-                height: 44,
+              TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.forest,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(0, 36),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
                 onPressed: widget.onViewAllCoursesTap,
+                child: const Text('Semua'),
               ),
             if (widget.onAddCourseTap != null)
-              AppButton(
-                label: '+ Tambah',
-                variant: AppButtonVariant.text,
-                isFullWidth: false,
-                height: 44,
+              TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.forest,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(0, 36),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
                 onPressed: widget.onAddCourseTap,
+                child: const Text('+ Tambah'),
               ),
           ],
         ),

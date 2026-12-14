@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/animations/animated_counter.dart';
+import '../../../core/animations/animated_entrance.dart';
+import '../../../core/animations/animation_config.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/app_theme.dart';
@@ -174,199 +177,220 @@ class _RingkasanStatistikScreenState extends State<RingkasanStatistikScreen> {
                       ),
                     )
                   else if (tugasVM.errorMessage != null)
-                    AppCard(
-                      child: Column(
-                        children: [
-                          const Icon(
-                            Icons.error_outline_rounded,
-                            color: AppColors.overdue,
-                            size: 36,
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            tugasVM.errorMessage!,
-                            textAlign: TextAlign.center,
-                            style: AppTextStyles.body,
-                          ),
-                          const SizedBox(height: 12),
-                          AppButton(
-                            label: 'Coba Lagi',
-                            isFullWidth: false,
-                            onPressed: _refreshAll,
-                          ),
-                        ],
+                    TaskoraAnimatedEntrance(
+                      index: 0,
+                      child: AppCard(
+                        child: Column(
+                          children: [
+                            const Icon(
+                              Icons.error_outline_rounded,
+                              color: AppColors.overdue,
+                              size: 36,
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              tugasVM.errorMessage!,
+                              textAlign: TextAlign.center,
+                              style: AppTextStyles.body,
+                            ),
+                            const SizedBox(height: 12),
+                            AppButton(
+                              label: 'Coba Lagi',
+                              isFullWidth: false,
+                              onPressed: _refreshAll,
+                            ),
+                          ],
+                        ),
                       ),
                     )
                   else ...[
-                    AppCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  'Ringkasan Tugas Bulanan',
-                                  style: AppTextStyles.cardTitle,
-                                ),
-                              ),
-                              if (rentangLabel.isNotEmpty)
-                                Text(
-                                  rentangLabel,
-                                  style: AppTextStyles.caption,
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          LayoutBuilder(
-                            builder: (context, constraints) {
-                              final gauge = Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  RingkasanCircularGauge(
-                                    percentage: ringkasan.persentaseSelesai,
+                    TaskoraAnimatedEntrance(
+                      index: 0,
+                      child: AppCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'Ringkasan Tugas Bulanan',
+                                    style: AppTextStyles.cardTitle,
                                   ),
-                                  const SizedBox(height: 6),
+                                ),
+                                if (rentangLabel.isNotEmpty)
                                   Text(
-                                    '${ringkasan.selesai}/${ringkasan.total} tuntas',
+                                    rentangLabel,
                                     style: AppTextStyles.caption,
                                   ),
-                                ],
-                              );
-
-                              if (constraints.maxWidth < 290) {
-                                return Column(
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            LayoutBuilder(
+                              builder: (context, constraints) {
+                                final gauge = Column(
+                                  mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    StatistikBulananChart(data: bulanan),
-                                    const SizedBox(height: 16),
-                                    Center(child: gauge),
+                                    RingkasanCircularGauge(
+                                      percentage: ringkasan.persentaseSelesai,
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      '${ringkasan.selesai}/${ringkasan.total} tuntas',
+                                      style: AppTextStyles.caption,
+                                    ),
                                   ],
                                 );
-                              }
 
-                              return Row(
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  Expanded(
-                                    child: StatistikBulananChart(data: bulanan),
-                                  ),
-                                  const SizedBox(width: 14),
-                                  gauge,
-                                ],
-                              );
-                            },
-                          ),
-                        ],
+                                if (constraints.maxWidth < 290) {
+                                  return Column(
+                                    children: [
+                                      StatistikBulananChart(data: bulanan),
+                                      const SizedBox(height: 16),
+                                      Center(child: gauge),
+                                    ],
+                                  );
+                                }
+
+                                return Row(
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  children: [
+                                    Expanded(
+                                      child:
+                                          StatistikBulananChart(data: bulanan),
+                                    ),
+                                    const SizedBox(width: 14),
+                                    gauge,
+                                  ],
+                                );
+                              },
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                     const SizedBox(height: 14),
-                    AppCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  'Rasio Penyelesaian Tugas',
-                                  style: AppTextStyles.cardTitle,
+                    TaskoraAnimatedEntrance(
+                      index: 1,
+                      child: AppCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'Rasio Penyelesaian Tugas',
+                                    style: AppTextStyles.cardTitle,
+                                  ),
                                 ),
-                              ),
-                              Text(
-                                'Total ${ringkasan.total}',
-                                style: AppTextStyles.caption,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 14),
-                          LayoutBuilder(
-                            builder: (context, constraints) {
-                              final items = [
-                                _RatioBox(
-                                  percent: '${ringkasan.persentaseSelesai.round()}%',
-                                  label: 'Selesai',
-                                  countText: '${ringkasan.selesai} tugas',
-                                  background: AppColors.completedSurface,
-                                  foreground: AppColors.completedText,
+                                Text(
+                                  'Total ${ringkasan.total}',
+                                  style: AppTextStyles.caption,
                                 ),
-                                _RatioBox(
-                                  percent: '${ringkasan.persentaseBelum.round()}%',
-                                  label: 'Belum',
-                                  countText: '${ringkasan.belumTerlambat} tugas',
-                                  background: AppColors.pendingSurface,
-                                  foreground: AppColors.pendingText,
-                                ),
-                                _RatioBox(
-                                  percent: '${ringkasan.persentaseTerlambat.round()}%',
-                                  label: 'Terlewati',
-                                  countText: '${ringkasan.terlambat} tugas',
-                                  background: AppColors.overdueSurface,
-                                  foreground: AppColors.overdue,
-                                ),
-                              ];
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+                            LayoutBuilder(
+                              builder: (context, constraints) {
+                                final items = [
+                                  _RatioBox(
+                                    percent:
+                                        '${ringkasan.persentaseSelesai.round()}%',
+                                    label: 'Selesai',
+                                    countText: '${ringkasan.selesai} tugas',
+                                    background: AppColors.completedSurface,
+                                    foreground: AppColors.completedText,
+                                  ),
+                                  _RatioBox(
+                                    percent:
+                                        '${ringkasan.persentaseBelum.round()}%',
+                                    label: 'Belum',
+                                    countText:
+                                        '${ringkasan.belumTerlambat} tugas',
+                                    background: AppColors.pendingSurface,
+                                    foreground: AppColors.pendingText,
+                                  ),
+                                  _RatioBox(
+                                    percent:
+                                        '${ringkasan.persentaseTerlambat.round()}%',
+                                    label: 'Terlewati',
+                                    countText: '${ringkasan.terlambat} tugas',
+                                    background: AppColors.overdueSurface,
+                                    foreground: AppColors.overdue,
+                                  ),
+                                ];
 
-                              if (constraints.maxWidth < 280) {
-                                return Column(
+                                if (constraints.maxWidth < 280) {
+                                  return Column(
+                                    children: [
+                                      for (var i = 0; i < items.length; i++) ...[
+                                        items[i],
+                                        if (i < items.length - 1)
+                                          const SizedBox(height: 8),
+                                      ],
+                                    ],
+                                  );
+                                }
+
+                                return Row(
                                   children: [
                                     for (var i = 0; i < items.length; i++) ...[
-                                      items[i],
+                                      Expanded(child: items[i]),
                                       if (i < items.length - 1)
-                                        const SizedBox(height: 8),
+                                        const SizedBox(width: 10),
                                     ],
                                   ],
                                 );
-                              }
-
-                              return Row(
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    TaskoraAnimatedEntrance(
+                      index: 2,
+                      child: AppCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Ringkasan per Mata Kuliah',
+                              style: AppTextStyles.cardTitle,
+                            ),
+                            const SizedBox(height: 12),
+                            if (perMatkul.isEmpty)
+                              Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 12),
+                                child: Text(
+                                  'Belum ada mata kuliah yang tercatat.',
+                                  style: AppTextStyles.bodySecondary,
+                                ),
+                              )
+                            else
+                              Column(
                                 children: [
-                                  for (var i = 0; i < items.length; i++) ...[
-                                    Expanded(child: items[i]),
-                                    if (i < items.length - 1)
-                                      const SizedBox(width: 10),
+                                  for (var i = 0; i < perMatkul.length; i++) ...[
+                                    _CourseStatRow(item: perMatkul[i]),
+                                    if (i < perMatkul.length - 1)
+                                      const Divider(height: 20),
                                   ],
                                 ],
-                              );
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    AppCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Ringkasan per Mata Kuliah',
-                            style: AppTextStyles.cardTitle,
-                          ),
-                          const SizedBox(height: 12),
-                          if (perMatkul.isEmpty)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              child: Text(
-                                'Belum ada mata kuliah yang tercatat.',
-                                style: AppTextStyles.bodySecondary,
                               ),
-                            )
-                          else
-                            Column(
-                              children: [
-                                for (var i = 0; i < perMatkul.length; i++) ...[
-                                  _CourseStatRow(item: perMatkul[i]),
-                                  if (i < perMatkul.length - 1)
-                                    const Divider(height: 20),
-                                ],
-                              ],
-                            ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                     const SizedBox(height: 14),
-                    _OverdueAlertSection(
-                      totalTerlewat: ringkasan.terlambat,
-                      daftarTerlewat: tugasTerlewat,
-                      onTaskTap: _bukaDetailTugas,
+                    TaskoraAnimatedEntrance(
+                      index: 3,
+                      child: _OverdueAlertSection(
+                        totalTerlewat: ringkasan.terlambat,
+                        daftarTerlewat: tugasTerlewat,
+                        onTaskTap: _bukaDetailTugas,
+                      ),
                     ),
                   ],
                 ],
@@ -402,6 +426,12 @@ class _RatioBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final numericPercent = int.tryParse(percent.replaceAll('%', '').trim());
+    final valueStyle = AppTextStyles.progressPercent.copyWith(
+      fontSize: 22,
+      color: foreground,
+    );
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
       decoration: BoxDecoration(
@@ -413,13 +443,16 @@ class _RatioBox extends StatelessWidget {
         children: [
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(
-              percent,
-              style: AppTextStyles.progressPercent.copyWith(
-                fontSize: 22,
-                color: foreground,
-              ),
-            ),
+            child: numericPercent != null
+                ? TaskoraAnimatedCounter(
+                    value: numericPercent,
+                    suffix: '%',
+                    style: valueStyle,
+                  )
+                : Text(
+                    percent,
+                    style: valueStyle,
+                  ),
           ),
           const SizedBox(height: 2),
           Text(
@@ -452,6 +485,13 @@ class _CourseStatRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final persen = item.persentaseSelesai.round();
     final progress = (item.persentaseSelesai / 100).clamp(0.0, 1.0);
+    final duration = TaskoraAnimationConfig.effectiveDuration(
+      context,
+      TaskoraAnimationConfig.slow,
+    );
+    final barColor = persen == 100 && item.totalTugas > 0
+        ? AppColors.completed
+        : AppColors.forest;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -486,15 +526,18 @@ class _CourseStatRow extends StatelessWidget {
         const SizedBox(height: 8),
         ClipRRect(
           borderRadius: BorderRadius.circular(AppTheme.pillRadius),
-          child: LinearProgressIndicator(
-            value: progress,
-            minHeight: 6,
-            backgroundColor: AppColors.trackNeutral,
-            valueColor: AlwaysStoppedAnimation<Color>(
-              persen == 100 && item.totalTugas > 0
-                  ? AppColors.completed
-                  : AppColors.forest,
-            ),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: 0, end: progress),
+            duration: duration,
+            curve: TaskoraAnimationConfig.easeOutExpo,
+            builder: (context, animatedProgress, _) {
+              return LinearProgressIndicator(
+                value: animatedProgress,
+                minHeight: 6,
+                backgroundColor: AppColors.trackNeutral,
+                valueColor: AlwaysStoppedAnimation<Color>(barColor),
+              );
+            },
           ),
         ),
       ],
@@ -612,7 +655,7 @@ class _OverdueAlertSection extends StatelessWidget {
   }
 }
 
-class _OverdueTaskTile extends StatelessWidget {
+class _OverdueTaskTile extends StatefulWidget {
   final Tugas tugas;
   final VoidCallback onTap;
 
@@ -622,45 +665,75 @@ class _OverdueTaskTile extends StatelessWidget {
   });
 
   @override
+  State<_OverdueTaskTile> createState() => _OverdueTaskTileState();
+}
+
+class _OverdueTaskTileState extends State<_OverdueTaskTile> {
+  bool _isPressed = false;
+
+  @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      tugas.judulTugas,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.body.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+    final reduceMotion = TaskoraAnimationConfig.shouldReduceMotion(context);
+
+    return Listener(
+      onPointerDown: (_) {
+        if (mounted) setState(() => _isPressed = true);
+      },
+      onPointerUp: (_) {
+        if (mounted) setState(() => _isPressed = false);
+      },
+      onPointerCancel: (_) {
+        if (mounted) setState(() => _isPressed = false);
+      },
+      child: AnimatedScale(
+        scale: (_isPressed && !reduceMotion)
+            ? TaskoraAnimationConfig.defaultPressScale
+            : 1.0,
+        duration: TaskoraAnimationConfig.effectiveDuration(
+          context,
+          TaskoraAnimationConfig.instant,
+        ),
+        curve: TaskoraAnimationConfig.easeOutExpo,
+        child: Material(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(12),
+          child: InkWell(
+            onTap: widget.onTap,
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.tugas.judulTugas,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.body.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${widget.tugas.namaMataKuliah ?? 'Mata Kuliah'} • ${DateFormatter.formatTanggalWaktu(widget.tugas.tenggat)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.caption,
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${tugas.namaMataKuliah ?? 'Mata Kuliah'} • ${DateFormatter.formatTanggalWaktu(tugas.tenggat)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.caption,
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 8),
+                  const StatusBadge(
+                    status: StatusTugas.terlewat,
+                    size: StatusBadgeSize.compact,
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
-              const StatusBadge(
-                status: StatusTugas.terlewat,
-                size: StatusBadgeSize.compact,
-              ),
-            ],
+            ),
           ),
         ),
       ),
