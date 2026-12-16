@@ -36,7 +36,7 @@ Pastikan tidak ada konfigurasi penting yang bermasalah.
 Buka terminal, kemudian jalankan:
 
 ```bash
-git clone <URL_REPOSITORY>
+git clone https://github.com/Luckyyy167/Project-UAS-Pemrograman-Perangkat-Bergerak-2-.git
 ```
 
 Masuk ke folder project:
